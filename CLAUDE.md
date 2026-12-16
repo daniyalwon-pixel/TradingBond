@@ -26,10 +26,15 @@
 - 설정 창 '구글 드라이브' 칸: 연결 / 연결 해제 / 기존 사진 드라이브로 옮기기(사진 업로드 → 문서 id 교체 저장 → DB 행 삭제 순서, 중단돼도 다시 누르면 이어서).
 - 백업 내보내기는 드라이브 사진도 dataURL로 포함, 첨부파일은 제외(드라이브에만). 가져오기 시 동기화 모드에서는 gd: id를 그대로 둔다.
 
+## 코멘트 4: 국채선물 일별추이 그림 (Daily, PC 전용)
+- Daily 코멘트에 4번째 칸 `c4`(+`c4Img`) 추가(Weekly에는 안 보임). 편집 화면에서 c4 아래 「국채선물 일별추이 그림 붙이기」 버튼(≤820px에서는 숨김).
+- 버튼: 사용자 PC의 ktbf 앱(`C:\Users\infomax\Desktop\Daily\ktbf_recorder_v4\ktbf`, 로컬 서버 `127.0.0.1:18765~`)을 `/__whoami`로 5개 포트씩 찾고, 없으면 `ktbfdaily:journal` 주소로 실행 → 최대 150초 기다림 → `/journal?day=` 가 DB 업데이트 후 PNG 3장(① 현재가·누적 체결량·평균 매수−매도(3선, 3선+10선+국채 환산) ② 코스피200·미국채10년·유가·원달러 vs 10선 ③ z·e·S) 반환 → 일반 사진처럼 `upload()`로 c4Img에 저장. 기존 그림이 있으면 바꿀지 물음. c4가 비어 있으면 '국채선물 일별추이 · 날짜'.
+- ktbf 쪽 코드(`ktbf_daily.py` /journal·CORS·헤드리스 캡처, `daily_tpl.html` ?shot=, `ktbf_app.py` ktbfdaily: 등록)는 이 저장소가 아니라 사용자 PC 폴더에 있음(인수인계 문서 v55 참고). 허용 출처 `JOURNAL_ORIGINS`.
+
 ## 데이터 모델 (journal.data)
 - 문서 키(`date`): Daily `YYYY-MM-DD`, Weekly `YYYY-Www`(ISO 주차), FICC 노트 `N-<id>`, '1' 글 `P-<id>`(둘 다 날짜는 `day` 필드, `isNote`는 N-/P- 공통, `isBlog`는 P-만).
 - '1' 글: `title`, `body`(+`bodyImg`), 추가 문단은 `paras`(['bp2','bp3',…] 순서) + 각 `bpN`(+`bpNImg`). 글 아래 '+ 추가'로 문단 추가, 문단별 삭제. 검색·사진 붙여넣기·백업 모두 추가 문단 포함(`paraKeys`).
-- 공통: `p1~p3`(핵심 요약), `pnl`, `c1~c3`(코멘트), `shot1/shot2`(+`Cap`), `close`, `position`, `posNote`, `preOpen`, `plan`, `fav`.
+- 공통: `p1~p3`(핵심 요약), `pnl`, `c1~c4`(코멘트, c4는 Daily만), `shot1/shot2`(+`Cap`), `close`, `position`, `posNote`, `preOpen`, `plan`, `fav`.
 - 매매 실행: 데이 트레이딩 `dt1~dt4`, 스윙 및 장기 트레이딩 `sw1~sw4` (각 1 매매 대상 및 사이즈 / 2 진입 및 청산 / 3 최종손익 / 4 복기). 예전 단일 칸 `exec`는 내용이 있을 때만 '매매 실행 (기존 기록)'으로 표시.
 - 장전·매매 패널 순서: 장전 매매 계획 → [Weekly만: 전주 주간시황 `wkMkt` → 복기 `review`] → (기존 기록) → 데이 트레이딩 → 스윙 및 장기 트레이딩 → 장전 시황.
 - 사진: `<field>Img` 배열(이미지 id) → `journal_img`. FICC 노트는 `title`, `body`, `bodyImg`.

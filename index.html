@@ -344,6 +344,8 @@ textarea.title-in{font-size:22px;font-weight:700;padding:12px 14px 4px !importan
 .fetch-btn.busy svg{animation:mjpulse 1s ease-in-out infinite}
 @keyframes mjpulse{50%{opacity:.3}}
 .val:not(.edit)>.fetch-btn{margin:8px 0 2px}
+.pcol .ktbf-btn{margin:2px 0 8px}
+.ktbf-btn:disabled{opacity:.7;cursor:progress}
 @media (prefers-reduced-motion:reduce){.fetch-btn.busy svg{animation:none}}
 
 /* trade groups */
@@ -635,7 +637,7 @@ create policy "own rows" on journal_img for all
       <p>설치 버튼이 안 보이면: 크롬 ⋮ → 전송, 저장, 공유(또는 도구 더보기) → <b>바로가기 만들기</b> → '창으로 열기' 체크 → 만들기. 바탕화면에 아이콘이 생기고 주소창 없는 창으로 열립니다.</p>
     </div>
   </div>
-<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.16-c · 구글 드라이브 저장</p></dialog>
+<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.16-d · 코멘트 4 국채선물 그림</p></dialog>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -666,7 +668,7 @@ const paraKeys=e=>Array.isArray(e&&e.paras)?e.paras.filter(k=>/^bp\d+$/.test(k))
 
 const FIELDS=[
   {k:'pnl',label:'손익',ph:'예: +1.2억 / -3,500만'},
-  {k:'comment',label:'코멘트',multi:['c1','c2','c3']},
+  {k:'comment',label:'코멘트',multi:['c1','c2','c3','c4']},
   {k:'shot1',label:'당일 요약\n스크린샷 1',img:true},
   {k:'shot2',label:'당일 요약\n스크린샷 2',img:true},
   {k:'close',label:'장 마감\n시황'},
@@ -680,14 +682,14 @@ const FIELDS=[
   {k:'swingT',label:'스윙 및 장기 트레이딩',group:['sw1','sw2','sw3','sw4']},
   {k:'preOpen',label:'장전 시황',dayOnly:true},
 ];
-const CKEYS=['c1','c2','c3'];
+const CKEYS=['c1','c2','c3','c4'];
 const GROUP_SUB=['매매 대상 및 사이즈','진입 및 청산','최종손익','복기'];
 const TRADE_KEYS=['dt1','dt2','dt3','dt4','sw1','sw2','sw3','sw4'];
 const SIDE_KEYS=['preOpen','plan','wkMkt','review','exec',...TRADE_KEYS];
 let pageIdx=0,lastRendered=null;
-const IMGK=['c1','c2','c3','close','position','posNote','preOpen','plan','wkMkt','review','exec','body','dt1','dt2','dt3','dt4','sw1','sw2','sw3','sw4'];
-const TEXT_KEYS=['title','body','p1','p2','p3','pnl','c1','c2','c3','shot1Cap','shot2Cap','close','position','posNote','preOpen','plan','wkMkt','review','exec','dt1','dt2','dt3','dt4','sw1','sw2','sw3','sw4'];
-const blank=d=>({date:d,kind:kindOf(d),fav:false,title:'',body:'',bodyImg:[],day:isNote(d)?today():undefined,p1:'',p2:'',p3:'',pnl:'',c1:'',c2:'',c3:'',c1Img:[],c2Img:[],c3Img:[],closeImg:[],positionImg:[],posNoteImg:[],preOpenImg:[],planImg:[],execImg:[],shot1:null,shot2:null,shot1Cap:'',shot2Cap:'',close:'',position:'',posNote:'',preOpen:'',plan:'',wkMkt:'',review:'',exec:'',dt1:'',dt2:'',dt3:'',dt4:'',sw1:'',sw2:'',sw3:'',sw4:'',createdAt:Date.now(),updatedAt:0});
+const IMGK=['c1','c2','c3','c4','close','position','posNote','preOpen','plan','wkMkt','review','exec','body','dt1','dt2','dt3','dt4','sw1','sw2','sw3','sw4'];
+const TEXT_KEYS=['title','body','p1','p2','p3','pnl','c1','c2','c3','c4','shot1Cap','shot2Cap','close','position','posNote','preOpen','plan','wkMkt','review','exec','dt1','dt2','dt3','dt4','sw1','sw2','sw3','sw4'];
+const blank=d=>({date:d,kind:kindOf(d),fav:false,title:'',body:'',bodyImg:[],day:isNote(d)?today():undefined,p1:'',p2:'',p3:'',pnl:'',c1:'',c2:'',c3:'',c4:'',c1Img:[],c2Img:[],c3Img:[],c4Img:[],closeImg:[],positionImg:[],posNoteImg:[],preOpenImg:[],planImg:[],execImg:[],shot1:null,shot2:null,shot1Cap:'',shot2Cap:'',close:'',position:'',posNote:'',preOpen:'',plan:'',wkMkt:'',review:'',exec:'',dt1:'',dt2:'',dt3:'',dt4:'',sw1:'',sw2:'',sw3:'',sw4:'',createdAt:Date.now(),updatedAt:0});
 function norm(e){
   if(!e)return e;
   if(e.comment&&!e.c1&&!e.c2&&!e.c3)e.c1=e.comment;
@@ -1191,6 +1193,68 @@ function dropZone(el,k){
     if(docs.length)await attachFiles(k,docs);
   });
 }
+/* ---- 코멘트 4: 국채선물 일별추이 그림 붙이기 (PC 전용) ----
+   이 PC의 '국채선물 일별추이'(ktbf_app, 로컬 서버 127.0.0.1:18765~)에 요청 → DB 업데이트 후 3개 단락을 그림으로 받아 코멘트 4에 붙임.
+   서버가 꺼져 있으면 'ktbfdaily:' 주소로 창 없이 실행(아이콘을 한 번 연 뒤부터 등록됨). */
+const KTBF={port0:18765,n:40};
+let ktbfBusy=false;
+async function ktbfFind(ms=1200){
+  const one=p=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
+    return fetch(`http://127.0.0.1:${p}/__whoami`,{signal:c.signal,cache:'no-store'}).then(r=>r.ok?r.text():null)
+      .then(s=>s&&s.startsWith('ktbf_daily|')?{p,v:+s.split('|').pop()||0}:null).catch(()=>null).finally(()=>clearTimeout(t))};
+  for(let i=0;i<KTBF.n;i+=5){   // 5개 포트씩 (보통 첫 묶음에서 찾음 → 닫힌 포트 연결 시도를 줄임)
+    const ok=(await Promise.all([0,1,2,3,4].map(j=>one(KTBF.port0+i+j)))).filter(Boolean).sort((a,b)=>b.v-a.v);
+    if(ok.length)return ok[0];
+  }
+  return null;
+}
+function ktbfBtn(){
+  const b=document.createElement('button');b.type='button';b.className='fetch-btn ktbf-btn';b.disabled=ktbfBusy;
+  b.innerHTML=`<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="M3 15l4-5 3 3 4-6 3 4M3 3v14h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${ktbfBusy?'국채선물 일별추이 그림 만드는 중…':'국채선물 일별추이 그림 붙이기'}</span>`;
+  b.title='이 PC의 국채선물 일별추이를 업데이트한 뒤 ① 현재가·누적 체결량·평균 매수−매도(3년국채선물, 3선+10선+국채 환산) ② 코스피200·미국채10년·유가·원달러 vs 10선 ③ z·e·S 지표를 그림으로 붙입니다';
+  b.onclick=()=>ktbfCharts();return b;
+}
+async function ktbfCharts(){
+  if(!cur||kindOf(cur.date)!=='day'||ktbfBusy)return;
+  const date=cur.date;
+  const say=t=>{setStatus(t);document.querySelectorAll('.ktbf-btn span').forEach(x=>x.textContent=t)};
+  ktbfBusy=true;document.querySelectorAll('.ktbf-btn').forEach(x=>x.disabled=true);
+  try{
+    await settle();
+    say('국채선물 일별추이 찾는 중…');
+    let srv=await ktbfFind();
+    if(!srv){
+      // 꺼져 있으면 창 없이 실행 (처음 한 번 크롬이 '열기' 확인을 물음 — '항상 허용' 체크 권장)
+      const a=document.createElement('a');a.href='ktbfdaily:journal';a.style.display='none';document.body.append(a);a.click();a.remove();
+      say('국채선물 일별추이 켜는 중… (크롬이 묻는 창이 뜨면 허용·열기)');
+      const until=Date.now()+150000;
+      while(!srv&&Date.now()<until){await sleep(2000);srv=await ktbfFind()}
+      if(!srv)throw new Error('이 PC에서 국채선물 일별추이를 찾지 못했습니다.\n\n· 바탕화면 \'국채선물 일별추이\' 아이콘을 한 번 연 뒤 다시 누르세요(연동 주소가 등록됩니다).\n· 크롬이 \'이 기기의 다른 앱 접근\'을 물으면 허용하세요.');
+    }
+    say('DB 업데이트 · 그림 만드는 중… (10~30초)');
+    const r=await fetch(`http://127.0.0.1:${srv.p}/journal?day=${encodeURIComponent(date)}`,{cache:'no-store'});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(r.status===404&&!j.error?'국채선물 일별추이가 예전 버전입니다. 앱 창을 닫고 3분 뒤 다시 누르세요.':(j.error||('오류 '+r.status)));
+    if(!cur||cur.date!==date)return;
+    const old=cur.c4Img||[];
+    if(old.length&&confirm(`코멘트 4의 기존 그림 ${old.length}장을 지우고 새 그림으로 바꿀까요?\n(취소 = 기존 그림 뒤에 추가)`)){
+      cur.c4Img=[];scheduleSave();renderDoc();
+      for(const id of old){try{await store.delImg(id);imgCache.delete(id)}catch{}}
+    }
+    for(const[i,im]of(j.images||[]).entries()){
+      say(`그림 저장 중… ${i+1}/${j.images.length}`);
+      const b=await dataToBlob('data:image/png;base64,'+im.png);
+      await upload({type:'cimg',k:'c4'},new File([b],`ktbf_${im.key}_${date}.png`,{type:'image/png'}));
+      if(!cur||cur.date!==date)return;
+    }
+    if(!cur.c4){cur.c4=`국채선물 일별추이 · ${date}`;scheduleSave()}
+    ktbfBusy=false;renderDoc();
+    setStatus(`국채선물 일별추이 그림 ${(j.images||[]).length}장을 붙였습니다 (${j.sec}초${j.updated&&j.updated.length?` · 업데이트 ${j.updated.join(', ')}`:''})`);
+  }catch(err){
+    setStatus('국채선물 일별추이 그림 붙이기 실패',true);
+    alert('국채선물 일별추이 그림 붙이기 실패\n\n'+(err&&err.message==='Failed to fetch'?'국채선물 일별추이에 연결하지 못했습니다. 다시 누르세요.':(err&&err.message||'오류')));
+  }finally{ktbfBusy=false;document.querySelectorAll('.ktbf-btn').forEach(x=>{x.disabled=false;x.querySelector('span').textContent='국채선물 일별추이 그림 붙이기'})}
+}
 const FETCH={
   close:{type:'close',label:'인포맥스 [채권-마감] 불러오기'},
   preOpen:{type:'pre',label:'인포맥스 [뉴욕 마켓 브리핑] 불러오기'},
@@ -1282,20 +1346,23 @@ function renderDoc(){
       side.append(r);continue;
     }
     if(f.multi){
-      const has=f.multi.some(k=>cur[k]||(cur[k+'Img']||[]).length);
+      const mk=f.multi.filter(k=>k!=='c4'||!week);   // 코멘트 4 = Daily 전용 (국채선물 일별추이 그림)
+      const has=mk.some(k=>cur[k]||(cur[k+'Img']||[]).length);
       if(!edit&&!has)continue;
       const[r,val]=row(label);
       if(edit){
         val.classList.add('edit');const box=document.createElement('div');box.className='multi-edit';
-        f.multi.forEach((k,i)=>{
+        mk.forEach((k,i)=>{
           const p=document.createElement('div');p.className='pt';p.innerHTML=`<span>${i+1}.</span>`;
-          const col=document.createElement('div');col.className='pcol';col.append(ta(k,'',1));
-          const th=thumbs(k,true);if(th)col.append(th);p.append(col);box.append(p);
+          const col=document.createElement('div');col.className='pcol';col.append(ta(k,k==='c4'?'국채선물 일별추이 — 아래 버튼으로 그림 붙이기':'',1));
+          const th=thumbs(k,true);if(th)col.append(th);
+          if(k==='c4'&&!mq.matches)col.append(ktbfBtn());
+          p.append(col);box.append(p);
         });
         val.append(box);
       }else{
         val.classList.add('multi-read');
-        f.multi.forEach((k,i)=>{
+        mk.forEach((k,i)=>{
           const txt=cur[k],imgs=(cur[k+'Img']||[]).length;if(!txt&&!imgs)return;
           const mi=document.createElement('div');mi.className='mi';
           mi.innerHTML=`<span>${i+1}.</span><div class="mc">${txt?`<div class="mt">${hl(txt)}</div>`:''}</div>`;
@@ -1324,7 +1391,7 @@ function renderDoc(){
     (SIDE_KEYS.includes(f.k)?side:sheet).append(r);
   }
   const hasAny=k=>cur[k]||(cur[k+'Img']||[]).length;
-  if(!edit&&!['p1','p2','p3','pnl','c1','c2','c3','shot1','shot2','shot1Cap','shot2Cap','close','position','posNote'].some(hasAny)&&!week)sheet.insertAdjacentHTML('beforeend','<div class="row"><div class="lab"></div><div class="val" style="color:var(--ink3)">아직 작성한 내용이 없습니다. 수정을 누르거나 아래 버튼으로 기사를 불러오세요.</div></div>');
+  if(!edit&&!['p1','p2','p3','pnl','c1','c2','c3','c4','shot1','shot2','shot1Cap','shot2Cap','close','position','posNote'].some(hasAny)&&!week)sheet.insertAdjacentHTML('beforeend','<div class="row"><div class="lab"></div><div class="val" style="color:var(--ink3)">아직 작성한 내용이 없습니다. 수정을 누르거나 아래 버튼으로 기사를 불러오세요.</div></div>');
   else if(!edit&&sheet.children.length===1&&!['p1','p2','p3'].some(k=>cur[k]))sheet.insertAdjacentHTML('beforeend','<div class="row"><div class="lab"></div><div class="val" style="color:var(--ink3)">내용이 없습니다. 수정을 눌러 작성하세요.</div></div>');
   const sideHas=SIDE_KEYS.some(hasAny);
   if(!sideHas&&side.children.length===1)side.insertAdjacentHTML('beforeend','<div class="side-empty">장전 시황 · 매매 계획 · 실행 기록이 없습니다.</div>');
