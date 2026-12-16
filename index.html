@@ -607,7 +607,7 @@ create policy "own rows" on journal_img for all
       <p>설치 버튼이 안 보이면: 크롬 ⋮ → 전송, 저장, 공유(또는 도구 더보기) → <b>바로가기 만들기</b> → '창으로 열기' 체크 → 만들기. 바탕화면에 아이콘이 생기고 주소창 없는 창으로 열립니다.</p>
     </div>
   </div>
-<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.16-a · '1' 글 탭</p></dialog>
+<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.16-b · Q/W 탭 이동</p></dialog>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1382,6 +1382,18 @@ $('#chips').addEventListener('click',e=>{
   const b=e.target.closest('button[data-r]');if(!b)return;
   document.querySelectorAll('#chips button[data-r]').forEach(x=>x.classList.toggle('on',x===b));
   const r=+b.dataset.r;$('#from').value=r?shift(r):'';$('#to').value='';updateFilterSum();renderList();
+});
+// Q / W: 하단 섹션 탭 왼쪽 / 오른쪽으로 이동 (글 입력 중에는 동작하지 않음, 한글 입력 상태에서도 동작)
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+  if(e.code!=='KeyQ'&&e.code!=='KeyW')return;
+  const t=e.target;
+  if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;
+  if(dlg.open||$('.lightbox'))return;
+  const tabs=[...document.querySelectorAll('#tabs button[data-s]')];
+  const i=tabs.findIndex(b=>b.dataset.s===section);
+  const n=tabs[(i+(e.code==='KeyW'?1:-1)+tabs.length)%tabs.length];
+  if(n){e.preventDefault();n.click();n.focus({preventScroll:true})}
 });
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();failed=false;dirty=dirty||!!cur;flush()}
