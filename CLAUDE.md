@@ -16,6 +16,16 @@
 - 앱: Daily는 장 마감 시황·장전 시황 칸 아래, Weekly는 전주 주간시황 칸 아래 버튼(동기화 로그인 상태에서만). Weekly는 그 주 시작 전 일요일 날짜로 요청. 기존 내용이 있으면 덧붙일지 확인.
 - 기사는 개인 기록용으로만 저장한다(재배포 금지).
 
+## 구글 드라이브 저장 (사진·첨부파일)
+- 글은 Supabase, 사진과 '1' 탭 첨부파일은 사용자 구글 드라이브 '시황 일지' 폴더(권한 drive.file = 앱이 만든 파일만).
+- Edge Function `gdrive` (소스 `supabase/functions/gdrive/index.ts`, verify_jwt=false — 구글 콜백 때문. POST 요청은 함수 안에서 `/auth/v1/user`로 로그인 확인). 동작: `status`, `auth-url`(return_to는 github.io/localhost만), 구글 GET 콜백, `x-action: upload`(원본 바이트 + `x-name` 헤더, 12MB 제한), `get`, `trash`(휴지통), `disconnect`.
+- 비밀값은 Supabase Edge Function Secrets의 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`에만 둔다(index.html·저장소에 절대 넣지 않음). 구글 리디렉션 URI: `https://zfsrbgjfvclhwlgropnt.supabase.co/functions/v1/gdrive`.
+- 테이블 `gdrive_tokens`(user_id, refresh_token, access_token, expires_at, folder_id, email), `gdrive_oauth_states`(state, user_id, return_to) — RLS 켜고 anon/authenticated 권한 전부 회수(서비스 키로만 접근).
+- 앱: 사진 id가 `gd:<드라이브 파일 id>`이면 드라이브에서 읽음(Cache Storage `mj-gdrive`에 보관), 아니면 기존 `journal_img`. 드라이브 연결 시 새 사진은 드라이브로, 실패하면 기존 저장소로 대체 저장. `Remote.delImg`는 gd: id를 드라이브 휴지통으로 보냄.
+- '1' 글 첨부: `body`/`bpN` 각각 `<k>Files` = [{id:'gd:…', name, size, mime}]. '+ 파일' 버튼·끌어다 놓기, 칩 클릭 시 PDF(내장 뷰어 있을 때)·이미지·텍스트는 앱 안 보기, 그 외는 내려받기. 파일 이름도 검색됨. 문단·문서 삭제 시 드라이브 휴지통으로.
+- 설정 창 '구글 드라이브' 칸: 연결 / 연결 해제 / 기존 사진 드라이브로 옮기기(사진 업로드 → 문서 id 교체 저장 → DB 행 삭제 순서, 중단돼도 다시 누르면 이어서).
+- 백업 내보내기는 드라이브 사진도 dataURL로 포함, 첨부파일은 제외(드라이브에만). 가져오기 시 동기화 모드에서는 gd: id를 그대로 둔다.
+
 ## 데이터 모델 (journal.data)
 - 문서 키(`date`): Daily `YYYY-MM-DD`, Weekly `YYYY-Www`(ISO 주차), FICC 노트 `N-<id>`, '1' 글 `P-<id>`(둘 다 날짜는 `day` 필드, `isNote`는 N-/P- 공통, `isBlog`는 P-만).
 - '1' 글: `title`, `body`(+`bodyImg`), 추가 문단은 `paras`(['bp2','bp3',…] 순서) + 각 `bpN`(+`bpNImg`). 글 아래 '+ 추가'로 문단 추가, 문단별 삭제. 검색·사진 붙여넣기·백업 모두 추가 문단 포함(`paraKeys`).

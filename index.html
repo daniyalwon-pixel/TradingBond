@@ -172,6 +172,8 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 .dlg pre{margin:0;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px;font-size:11.5px;line-height:1.5;overflow:auto;max-height:180px;white-space:pre}
 .dlg details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent)}
 .msg{font-size:13px;color:var(--up);min-height:1em}
+#gdMsg{color:var(--ink2)}
+#gdMsg.bad{color:var(--up)}
 .sep{border-top:1px solid var(--rule)}
 
 /* two-panel sidebar */
@@ -506,6 +508,24 @@ textarea.title-in{font-size:22px;font-weight:700;padding:12px 14px 4px !importan
 .para-del:hover{color:var(--up)}
 .para-add{display:block;margin:6px 14px 14px;padding:7px 16px;border:1px dashed var(--blogTitle);border-radius:6px;background:transparent;color:var(--blogTitle);font-size:13px;font-weight:700}
 .para-add:hover{background:color-mix(in srgb,var(--blogTitle) 8%,transparent)}
+.files{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+.val:not(.edit) .files{padding:8px 0 2px}
+.fchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;border:1px solid var(--rule);border-radius:6px;background:transparent;padding:4px 4px 4px 9px;font-size:12px;color:var(--ink);cursor:pointer;text-align:left}
+.fchip:hover{border-color:var(--accent)}
+.fchip .fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.fchip small{color:var(--ink3);font-size:11px;flex:none;padding-right:5px}
+.fchip .fx{flex:none;border:0;background:transparent;color:var(--ink3);font-size:13px;line-height:1;padding:2px 5px;border-radius:4px;margin-left:-4px}
+.fchip .fx:hover{color:#c0392b;background:color-mix(in srgb,currentColor 10%,transparent)}
+.fchip.busy{opacity:.6;cursor:progress}
+.fchip svg{flex:none;color:var(--ink3)}
+.lightbox.fileview{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px));cursor:default}
+.fv-bar{display:flex;align-items:center;gap:8px;color:#fff;flex:none}
+.fv-bar .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600}
+.fv-bar .btn{color:var(--ink);text-decoration:none}
+.fileview iframe{flex:1;min-height:0;width:100%;border:0;border-radius:6px;background:#fff}
+.fileview>img{flex:1;min-height:0;align-self:center;max-width:100%;object-fit:contain}
+.para.drop{outline:2px dashed var(--accent);outline-offset:-4px;border-radius:6px}
+@media (max-width:820px){.files{padding:0 12px 10px}}
 @media (max-width:820px){.sheet.blog .row.band .lab{display:none}.para-sep{margin:6px 12px 0}.para-add{margin:6px 12px 14px}}
 </style>
 </head>
@@ -553,6 +573,7 @@ textarea.title-in{font-size:22px;font-weight:700;padding:12px 14px 4px !importan
 </div>
 <input type="file" id="fileIn" accept="image/*" hidden>
 <input type="file" id="impIn" accept="application/json,.json" hidden>
+<input type="file" id="attIn" multiple hidden>
 <dialog id="settings">
   <div class="dlg">
     <div class="acts" style="justify-content:space-between"><h2>설정·백업</h2><button class="btn" id="closeSet">닫기</button></div>
@@ -594,9 +615,16 @@ create policy "own rows" on journal_img for all
       <div class="msg" id="loginMsg"></div>
     </div>
     <div class="sep"></div>
+    <div class="grid" id="gdBox">
+      <h3>구글 드라이브 (사진·첨부 저장)</h3>
+      <p>연결하면 새로 넣는 사진과 '1' 탭 첨부파일(12MB 이하)이 내 구글 드라이브의 <b>시황 일지</b> 폴더에 저장됩니다. 글은 지금처럼 Supabase에 저장됩니다. 한 번 연결하면 PC·휴대폰 모두 적용됩니다.</p>
+      <div class="acts"><button class="btn primary" id="gdConn">구글 드라이브 연결</button><button class="btn" id="gdMove" hidden>기존 사진 드라이브로 옮기기</button><button class="btn" id="gdOff" hidden>연결 해제</button></div>
+      <div class="msg" id="gdMsg"></div>
+    </div>
+    <div class="sep"></div>
     <div class="grid">
       <h3>백업</h3>
-      <p>현재 저장소의 기록과 스크린샷을 JSON 파일 하나로 내보내거나 가져옵니다. Claude 버전에서 내보낸 파일도 가져올 수 있습니다.</p>
+      <p>현재 저장소의 기록과 스크린샷을 JSON 파일 하나로 내보내거나 가져옵니다(드라이브에 있는 사진 포함, '1' 탭 첨부파일은 드라이브에만 보관). Claude 버전에서 내보낸 파일도 가져올 수 있습니다.</p>
       <div class="acts"><button class="btn" id="expBtn">백업 내보내기</button><button class="btn" id="impBtn">백업 가져오기</button></div>
     </div>
     <div class="sep"></div>
@@ -607,7 +635,7 @@ create policy "own rows" on journal_img for all
       <p>설치 버튼이 안 보이면: 크롬 ⋮ → 전송, 저장, 공유(또는 도구 더보기) → <b>바로가기 만들기</b> → '창으로 열기' 체크 → 만들기. 바탕화면에 아이콘이 생기고 주소창 없는 창으로 열립니다.</p>
     </div>
   </div>
-<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.16-b · Q/W 탭 이동</p></dialog>
+<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.16-c · 구글 드라이브 저장</p></dialog>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -671,6 +699,9 @@ function norm(e){
   return e;
 }
 const imgIds=e=>[e.shot1,e.shot2,...IMGK.flatMap(k=>e[k+'Img']||[]),...paraKeys(e).flatMap(k=>e[k+'Img']||[])].filter(Boolean);
+// '1' 글 첨부파일: e[<k>+'Files']=[{id:'gd:…',name,size,mime}] (k=body 또는 추가 문단 bpN), 파일 자체는 구글 드라이브에 저장
+const fileKeys=e=>['body',...paraKeys(e)];
+const allFiles=e=>fileKeys(e).flatMap(k=>Array.isArray(e[k+'Files'])?e[k+'Files']:[]);
 
 /* ================= storage ================= */
 const CFG_KEY='market-journal-config';
@@ -712,10 +743,47 @@ const Remote={
   async list(){const d=this.chk(await this.c.from('journal').select('date,data').order('date',{ascending:false}));return d.map(r=>({...r.data,date:r.date}))},
   async put(e){this.chk(await this.c.from('journal').upsert({date:e.date,data:e,updated_at:new Date().toISOString()},{onConflict:'user_id,date'}))},
   async del(d){this.chk(await this.c.from('journal').delete().eq('date',d))},
-  async getImg(id){const d=this.chk(await this.c.from('journal_img').select('data').eq('id',id).maybeSingle());return d?d.data:null},
+  async getImg(id){
+    if(isGd(id)){try{return URL.createObjectURL(await Drive.blob(id.slice(3)))}catch(err){const d=this.chk(await this.c.from('journal_img').select('data').eq('id',id).maybeSingle());if(d)return d.data;throw err}}
+    const d=this.chk(await this.c.from('journal_img').select('data').eq('id',id).maybeSingle());return d?d.data:null},
   async putImg(id,data){this.chk(await this.c.from('journal_img').upsert({id,data}))},
-  async delImg(id){this.chk(await this.c.from('journal_img').delete().eq('id',id))},
+  async delImg(id){if(isGd(id)){await Drive.trash([id]);return}this.chk(await this.c.from('journal_img').delete().eq('id',id))},
 };
+/* ---- 구글 드라이브: 사진·첨부파일 저장소 (Edge Function 'gdrive' 경유, id는 'gd:<드라이브 파일 id>') ---- */
+const GD='gd:',isGd=id=>typeof id==='string'&&id.startsWith(GD);
+const GD_MAX=12*1024*1024;
+const Drive={
+  state:{configured:false,connected:false,email:null,checked:false},
+  get on(){return store===Remote&&this.state.connected},
+  url(){return cfg.url.trim().replace(/\/+$/,'')+'/functions/v1/gdrive'},
+  async hdr(){const{data}=await Remote.c.auth.getSession();const t=data.session&&data.session.access_token;if(!t)throw new Error('로그인이 필요합니다');return{Authorization:'Bearer '+t,apikey:cfg.key.trim()}},
+  async req(body,raw){
+    const h=await this.hdr();
+    const r=await fetch(this.url(),raw?{method:'POST',headers:{...h,...raw.headers},body:raw.body}:{method:'POST',headers:{...h,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok){let j={};try{j=await r.json()}catch{}
+      if(j.code==='reconnect'||j.code==='not_connected')this.state.connected=false;
+      const e=new Error(j.error||('드라이브 오류 '+r.status));e.code=j.code;throw e}
+    return r;
+  },
+  async status(){try{Object.assign(this.state,await(await this.req({action:'status'})).json())}catch{}this.state.checked=true;return this.state},
+  async upload(blob,name){if(blob.size>GD_MAX)throw new Error('12MB를 넘는 파일은 올릴 수 없습니다');return(await this.req(null,{headers:{'x-action':'upload','x-name':encodeURIComponent(name),'Content-Type':blob.type||'application/octet-stream'},body:blob})).json()},
+  ckey:id=>'https://gdrive.cache/'+id,
+  async blob(fid){
+    let c=null;
+    try{c=await caches.open('mj-gdrive');const m=await c.match(this.ckey(fid));if(m)return await m.blob()}catch{}
+    const b=await(await this.req({action:'get',id:fid})).blob();
+    try{if(c)await c.put(this.ckey(fid),new Response(b,{headers:{'Content-Type':b.type||'application/octet-stream'}}))}catch{}
+    return b;
+  },
+  async trash(ids){
+    const f=ids.filter(isGd).map(x=>x.slice(3));if(!f.length)return;
+    await this.req({action:'trash',ids:f});
+    try{const c=await caches.open('mj-gdrive');for(const x of f)await c.delete(this.ckey(x))}catch{}
+  },
+};
+const toDataURL=async u=>{if(!u||u.startsWith('data:'))return u;const b=await(await fetch(u)).blob();return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b)})};
+const dataToBlob=async d=>(await fetch(d)).blob();
+const fmtSize=n=>n>=1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
 function loadSupabaseLib(){
   if(window.supabase&&window.supabase.createClient)return Promise.resolve();
   return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js';s.onload=res;s.onerror=()=>rej(new Error('Supabase 라이브러리를 불러오지 못했습니다'));document.head.append(s)});
@@ -752,7 +820,7 @@ function hl(text){
 }
 const NUM_PREFIX=/^\s*\d{1,2}[.)]\s*(?=[+\-−▲▼]|\d+\.\d)/;
 function pnlClass(s){s=String(s||'').replace(NUM_PREFIX,'');const m=String(s||'').match(/([+\-−▲▼]?)\s*(\d[\d,]*(?:\.\d+)?)/);if(!m)return'';if(!parseFloat(m[2].replace(/,/g,'')))return'';return/[-−▼]/.test(m[1])?'down':'up'}
-function hay(e){return((isWeek(e.date)?e.date+' 주간 weekly ':isBlog(e.date)?(e.day||'')+' 글 ':isNote(e.date)?(e.day||'')+' ficc ':e.date+' daily ')+[...TEXT_KEYS,...paraKeys(e)].map(k=>e[k]||'').join(' ')).toLowerCase()}
+function hay(e){return((isWeek(e.date)?e.date+' 주간 weekly ':isBlog(e.date)?(e.day||'')+' 글 ':isNote(e.date)?(e.day||'')+' ficc ':e.date+' daily ')+[...TEXT_KEYS,...paraKeys(e)].map(k=>e[k]||'').join(' ')+' '+allFiles(e).map(f=>f.name||'').join(' ')).toLowerCase()}
 let section='day',tradeWeek=null;
 try{const s0=localStorage.getItem('mj-section');if(['day','week','fav','note','trade','blog'].includes(s0))section=s0;if(s0==='week'&&localStorage.getItem('mj-wkview')==='trade'){section='trade';localStorage.setItem('mj-section','trade')}localStorage.removeItem('mj-wkview')}catch{}
 const inSection=e=>section==='fav'?!!e.fav:kindOf(e.date)===section;
@@ -1003,13 +1071,16 @@ function renderNote(sc,edit){
   }
   sheet.append(br);
   const paras=blog?paraKeys(cur):[];
-  const hasAny=k=>cur[k]||(cur[k+'Img']||[]).length;
+  const hasAny=k=>cur[k]||(cur[k+'Img']||[]).length||(cur[k+'Files']||[]).length;
   if(edit||hasAny('body')||paras.some(hasAny)){
     const[r,val]=row('내용');
     const block=(k,ph,rows)=>{
       const wrap=document.createElement('div');wrap.className='para';wrap.dataset.k=k;
-      if(edit){const t=ta(k,ph,rows);wrap.append(t);const th=thumbs(k,true);th.classList.add('fthumbs');wrap.append(th)}
+      if(edit){const t=ta(k,ph,rows);wrap.append(t);const th=thumbs(k,true);th.classList.add('fthumbs');
+        if(blog){const fb=document.createElement('button');fb.className='addimg';fb.type='button';fb.textContent='+ 파일';fb.title='문서·PDF 등 첨부 (12MB 이하, 구글 드라이브에 저장) — 이 문단에 파일을 끌어다 놓아도 됩니다';fb.onclick=()=>pickFiles(k);th.append(fb);dropZone(wrap,k)}
+        wrap.append(th)}
       else{if(cur[k])wrap.insertAdjacentHTML('beforeend',`<div class="mt">${hl(cur[k])}</div>`);if((cur[k+'Img']||[]).length)wrap.append(thumbs(k,false))}
+      if(blog){const fl=fileChips(k,edit);if(fl)wrap.append(fl)}
       return wrap;
     };
     if(edit){val.classList.add('edit')}
@@ -1042,11 +1113,83 @@ function addPara(){
 }
 async function removePara(k){
   if(!cur)return;
-  if((cur[k]||(cur[k+'Img']||[]).length)&&!confirm('이 문단을 삭제할까요? 문단의 글과 사진이 함께 지워집니다.'))return;
-  const ids=cur[k+'Img']||[];
-  cur.paras=paraKeys(cur).filter(x=>x!==k);delete cur[k];delete cur[k+'Img'];
+  if((cur[k]||(cur[k+'Img']||[]).length||(cur[k+'Files']||[]).length)&&!confirm('이 문단을 삭제할까요? 문단의 글과 사진·첨부파일이 함께 지워집니다.'))return;
+  const ids=cur[k+'Img']||[],fids=(cur[k+'Files']||[]).map(f=>f.id);
+  cur.paras=paraKeys(cur).filter(x=>x!==k);delete cur[k];delete cur[k+'Img'];delete cur[k+'Files'];
   scheduleSave();renderDoc();
   for(const id of ids){try{await store.delImg(id);imgCache.delete(id)}catch{}}
+  if(fids.length&&store===Remote)Drive.trash(fids).catch(()=>{});
+}
+/* ---- '1' 글 첨부파일 (구글 드라이브) ---- */
+const CLIP='<svg viewBox="0 0 20 20" width="13" height="13" aria-hidden="true"><path d="M13.5 6.5l-6 6a1.8 1.8 0 002.5 2.5l6.2-6.2a3.3 3.3 0 00-4.7-4.7L5.3 10.3a4.8 4.8 0 006.8 6.8l4.4-4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+function fileChips(k,edit){
+  const fs=cur[k+'Files']||[];if(!fs.length)return null;
+  const w=document.createElement('div');w.className='files';
+  fs.forEach(f=>{
+    const c=document.createElement('div');c.className='fchip';c.tabIndex=0;c.setAttribute('role','button');c.title=`${f.name} (${fmtSize(f.size||0)}) — 눌러서 열기`;
+    c.innerHTML=`${CLIP}<span class="fn">${hl(f.name)}</span><small>${fmtSize(f.size||0)}</small>`;
+    c.onclick=()=>openFile(f,c);c.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();openFile(f,c)}};
+    if(edit){const x=document.createElement('button');x.type='button';x.className='fx';x.textContent='✕';x.title='첨부 삭제';
+      x.onclick=async e=>{e.stopPropagation();if(!confirm(`'${f.name}' 첨부파일을 삭제할까요? (드라이브 휴지통으로 이동)`))return;
+        cur[k+'Files']=(cur[k+'Files']||[]).filter(y=>y.id!==f.id);scheduleSave();renderDoc();try{await Drive.trash([f.id])}catch{}};
+      c.append(x)}
+    w.append(c);
+  });
+  return w;
+}
+// PDF(브라우저 내장 뷰어가 있을 때)·이미지·텍스트는 앱 안에서 바로 보기, 그 외는 내려받기
+const viewable=m=>/^image\//.test(m)||/^text\/plain/.test(m)||(m==='application/pdf'&&navigator.pdfViewerEnabled);
+async function openFile(f,chip){
+  if(store!==Remote){alert('첨부파일은 Supabase 동기화로 로그인한 상태에서 열 수 있습니다.');return}
+  if(chip.classList.contains('busy'))return;
+  chip.classList.add('busy');setStatus(`'${f.name}' 여는 중…`);
+  try{
+    const b=await Drive.blob(f.id.slice(3)),mime=f.mime||b.type||'',u=URL.createObjectURL(b.type===mime?b:new Blob([b],{type:mime}));
+    if(viewable(mime))showFile(f,mime,u);
+    else{const a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+    setStatus('');
+  }catch(err){setStatus('첨부파일을 열지 못했습니다: '+(err&&err.message||'오류'),true)}
+  chip.classList.remove('busy');
+}
+function showFile(f,mime,u){
+  closeLightbox();
+  const lb=document.createElement('div');lb.className='lightbox fileview';
+  lb.innerHTML=`<div class="fv-bar"><span class="fn">${esc(f.name)}</span><a class="btn" href="${u}" download="${esc(f.name)}">다운로드</a><button class="btn" type="button">닫기</button></div>${/^image\//.test(mime)?`<img src="${u}" alt="">`:`<iframe src="${u}" title="${esc(f.name)}"></iframe>`}`;
+  lb.onclick=e=>{if(e.target===lb)closeLightbox()};
+  lb.querySelector('button').onclick=()=>closeLightbox();
+  new MutationObserver((_,o)=>{if(!lb.isConnected){o.disconnect();setTimeout(()=>URL.revokeObjectURL(u),1000)}}).observe(document.body,{childList:true});
+  document.body.append(lb);
+  if(mq.matches)history.pushState({mj:'lb'},'');
+}
+let fileTarget=null;
+function pickFiles(k){
+  if(!Drive.on){alert(store===Remote?'첨부파일은 구글 드라이브를 연결한 뒤 사용할 수 있습니다.\n설정·백업 → 구글 드라이브 → 연결':'첨부파일은 Supabase 동기화 로그인 + 구글 드라이브 연결 상태에서 사용할 수 있습니다.');return}
+  fileTarget=k;const fi=$('#attIn');fi.value='';fi.click();
+}
+async function attachFiles(k,files){
+  if(!cur||!files.length)return;
+  if(!Drive.on){pickFiles(k);return}
+  const date=cur.date,big=files.filter(f=>f.size>GD_MAX);
+  if(big.length)alert(`12MB를 넘는 파일은 첨부할 수 없습니다:\n${big.map(f=>`· ${f.name} (${fmtSize(f.size)})`).join('\n')}`);
+  for(const f of files.filter(f=>f.size<=GD_MAX&&f.size>0)){
+    setStatus(`첨부 올리는 중… ${f.name}`);
+    try{
+      const r=await Drive.upload(f,f.name);
+      if(!cur||cur.date!==date){setStatus('');return}
+      cur[k+'Files']=[...(cur[k+'Files']||[]),{id:GD+r.id,name:f.name,size:f.size,mime:f.type||r.mime||''}];
+      scheduleSave();renderDoc();
+    }catch(err){setStatus(`첨부 실패 (${f.name}): ${err&&err.message||'오류'}`,true)}
+  }
+}
+function dropZone(el,k){
+  el.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();el.classList.add('drop')}});
+  el.addEventListener('dragleave',e=>{if(!el.contains(e.relatedTarget))el.classList.remove('drop')});
+  el.addEventListener('drop',async e=>{
+    if(!e.dataTransfer.files.length)return;e.preventDefault();el.classList.remove('drop');
+    const fs=[...e.dataTransfer.files],imgs=fs.filter(f=>f.type.startsWith('image/')),docs=fs.filter(f=>!f.type.startsWith('image/'));
+    for(const f of imgs)await upload({type:'cimg',k},f);
+    if(docs.length)await attachFiles(k,docs);
+  });
 }
 const FETCH={
   close:{type:'close',label:'인포맥스 [채권-마감] 불러오기'},
@@ -1216,6 +1359,7 @@ function slot(k){
   return s;
 }
 function pick(t){uploadTarget=t;const fi=$('#fileIn');fi.multiple=t.type==='cimg';fi.value='';fi.click()}
+$('#attIn').onchange=e=>{const fs=[...e.target.files];if(fileTarget&&fs.length)attachFiles(fileTarget,fs)};
 $('#fileIn').onchange=async e=>{const fs=[...e.target.files].filter(f=>f.type.startsWith('image/'));const t=uploadTarget;for(const f of fs)await upload(t,f)};
 async function upload(t,file){
   if(!cur||!store||!t)return;
@@ -1223,8 +1367,14 @@ async function upload(t,file){
   if(t.type==='slot'){const el=document.querySelector(`.slot[data-k="${t.k}"]`);if(el){el.classList.add('busy');el.textContent='올리는 중…'}}
   setStatus('이미지 저장 중…');
   try{
-    const data=await compress(file),id=uid();
-    await store.putImg(id,data);imgCache.set(id,Promise.resolve(data));
+    const data=await compress(file);let id=null,warn='';
+    if(Drive.on){
+      try{const b=await dataToBlob(data);const r=await Drive.upload(b,`${isNote(date)?(cur.day||today()):date.replace(/^N-|^P-/,'')}_${t.k}_${uid()}.${b.type==='image/webp'?'webp':'jpg'}`);id=GD+r.id}
+      catch(err){warn='드라이브 저장 실패 → 기본 저장소에 저장했습니다 ('+(err&&err.message||'오류')+')'}
+    }
+    if(!id){id=uid();await store.putImg(id,data)}
+    imgCache.set(id,Promise.resolve(data));
+    if(warn)setTimeout(()=>setStatus(warn,true),1200);
     if(!cur||cur.date!==date)return;
     if(t.type==='slot'){
       const old=cur[t.k];cur[t.k]=id;scheduleSave();renderDoc();
@@ -1332,6 +1482,7 @@ $('#delBtn').onclick=async()=>{
     if(entries.some(e=>e.date===c.date))await store.del(c.date);
     entries=entries.filter(e=>e.date!==c.date);
     for(const id of imgIds(c)){try{await store.delImg(id)}catch{}}
+    const fids=allFiles(c).map(f=>f.id);if(fids.length&&store===Remote)Drive.trash(fids).catch(()=>{});
   }catch(err){alert('삭제하지 못했습니다: '+(err&&err.message||'오류'))}
   renderDoc();goList();
 };
@@ -1421,7 +1572,71 @@ async function syncSettingsUI(){
   const u=store===Remote?await Remote.user().catch(()=>null):null;
   $('#authState').textContent=u?`로그인됨: ${u.email}`:'로그인 전';
   $('#logoutBtn').hidden=!u;
+  syncDriveUI(!!u);
 }
+/* ---- 구글 드라이브 설정 ---- */
+const dbImgCount=()=>entries.reduce((n,e)=>n+imgIds(e).filter(id=>!isGd(id)).length,0);
+async function syncDriveUI(logged,skipFetch){
+  const m=$('#gdMsg'),cn=$('#gdConn'),mv=$('#gdMove'),off=$('#gdOff');
+  if(gdBusy)return;m.classList.remove('bad');
+  if(store!==Remote||!logged){cn.hidden=false;cn.disabled=true;mv.hidden=off.hidden=true;m.textContent='Supabase 동기화로 로그인한 상태에서 사용할 수 있습니다.';return}
+  cn.disabled=false;
+  if(!skipFetch){m.textContent='연결 상태 확인 중…';await Drive.status()}
+  const st=Drive.state;
+  if(!st.configured){cn.hidden=false;mv.hidden=off.hidden=true;m.textContent='서버 준비 전: Supabase에 구글 연결 정보(GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET)를 넣어야 연결할 수 있습니다.';return}
+  cn.hidden=st.connected;off.hidden=!st.connected;
+  const n=dbImgCount();mv.hidden=!st.connected||!n;
+  m.textContent=st.connected?`연결됨${st.email?': '+st.email:''} · 새 사진·첨부는 드라이브에 저장됩니다.${n?` 기존 사진 ${n}장은 아직 Supabase에 있습니다.`:''}`:'연결 안 됨 · 사진은 Supabase에 저장됩니다.';
+}
+let gdBusy=false;
+$('#gdConn').onclick=async()=>{
+  const m=$('#gdMsg');m.textContent='구글 로그인 화면으로 이동합니다…';
+  try{const j=await(await Drive.req({action:'auth-url',return_to:location.origin+location.pathname})).json();await settle();location.href=j.url}
+  catch(err){m.textContent='연결 시작 실패: '+(err&&err.message||'오류');m.classList.add('bad')}
+};
+$('#gdOff').onclick=async()=>{
+  if(!confirm('구글 드라이브 연결을 해제할까요?\n이미 드라이브에 저장된 사진·첨부는 그대로 남지만, 다시 연결하기 전까지 앱에서 보이지 않습니다.'))return;
+  try{await Drive.req({action:'disconnect'});Drive.state.connected=false;Drive.state.email=null;imgCache.clear();renderDoc()}catch(err){$('#gdMsg').textContent='해제 실패: '+(err&&err.message||'오류');$('#gdMsg').classList.add('bad');return}
+  syncDriveUI(true,true);
+};
+$('#gdMove').onclick=async()=>{
+  if(!Drive.on||gdBusy)return;
+  await settle();
+  const n=dbImgCount();if(!n)return;
+  if(!confirm(`Supabase에 있는 기존 사진 ${n}장을 구글 드라이브로 옮깁니다.\n사진이 많으면 몇 분 걸립니다. 중간에 창을 닫아도 그때까지 옮긴 것은 유지되고, 다시 누르면 이어서 옮깁니다.\n진행할까요?`))return;
+  gdBusy=true;const m=$('#gdMsg'),btns=['#gdMove','#gdOff','#closeSet'].map(s=>$(s));btns.forEach(b=>b.disabled=true);
+  let done=0,fail=0;
+  try{
+    for(const e of [...entries]){
+      if(!imgIds(e).some(id=>!isGd(id)))continue;
+      const moved=[];
+      const swap=async id=>{
+        if(!id||isGd(id))return id;
+        try{
+          const d=await Remote.getImg(id);if(!d){fail++;return id}
+          const b=await dataToBlob(d);
+          const r=await Drive.upload(b,`${isNote(e.date)?(e.day||''):e.date}_${id}.${b.type==='image/webp'?'webp':b.type==='image/png'?'png':'jpg'}`);
+          const nid=GD+r.id;imgCache.set(nid,Promise.resolve(d));moved.push(id);done++;
+          m.textContent=`옮기는 중… ${done}/${n}${fail?` (실패 ${fail})`:''}`;
+          return nid;
+        }catch(err){fail++;if(err&&(err.code==='reconnect'||err.code==='not_connected'))throw err;return id}
+      };
+      const x=JSON.parse(JSON.stringify(e));
+      for(const k of['shot1','shot2'])x[k]=await swap(x[k]);
+      for(const k of[...IMGK,...paraKeys(x)])if(Array.isArray(x[k+'Img'])){const a=[];for(const id of x[k+'Img'])a.push(await swap(id));x[k+'Img']=a}
+      if(!moved.length)continue;
+      x.updatedAt=Date.now();
+      await Remote.put(x);
+      const i=entries.findIndex(y=>y.date===x.date);if(i>=0)entries[i]=x;
+      if(cur&&cur.date===x.date){for(const k of['shot1','shot2'])cur[k]=x[k];for(const k of[...IMGK,...paraKeys(x)])if(x[k+'Img'])cur[k+'Img']=x[k+'Img'];cur.updatedAt=lastWrite=x.updatedAt}
+      for(const id of moved){try{await Remote.delImg(id);imgCache.delete(id)}catch{}}
+    }
+    m.textContent=`완료: ${done}장을 드라이브로 옮겼습니다.${fail?` ${fail}장은 옮기지 못했습니다(다시 누르면 재시도).`:''}`;
+  }catch(err){m.textContent=`중단됨 (${done}장 옮김): ${err&&err.message||'오류'}`}
+  gdBusy=false;btns.forEach(b=>b.disabled=false);
+  renderDoc();
+  const left=dbImgCount();$('#gdMove').hidden=!left;
+};
 $('#copySql').onclick=async()=>{try{await navigator.clipboard.writeText($('#sql').textContent);$('#copySql').textContent='복사됨'}catch{$('#copySql').textContent='직접 선택해 복사하세요'}};
 $('#applyLocal').onclick=async()=>{await settle();cfg.mode='local';saveCfg();dlg.close();await boot()};
 $('#loginBtn').onclick=async()=>{
@@ -1442,7 +1657,7 @@ $('#expBtn').onclick=async()=>{
   await settle();const b=$('#expBtn');b.disabled=true;b.textContent='준비 중…';
   try{
     const all=(await store.list()).map(norm),images={};
-    for(const e of all)for(const id of imgIds(e))if(!images[id]){const d=await imgSrc(id);if(d)images[id]=d}
+    let n=0;for(const e of all)for(const id of imgIds(e))if(!images[id]){const d=await toDataURL(await imgSrc(id));if(d)images[id]=d;if(++n%10===0)b.textContent=`준비 중… 사진 ${n}장`}
     const blob=new Blob([JSON.stringify({app:'market-journal',version:2,exportedAt:new Date().toISOString(),entries:all,images})],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`market-journal-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   }catch(err){alert('내보내기 실패: '+(err&&err.message||'오류'))}
@@ -1459,10 +1674,11 @@ $('#impIn').onchange=async e=>{
     await settle();btn.disabled=true;let n=0;
     for(const x of j.entries){
       const e=norm(Object.assign(blank(x.date),x));
-      const has=id=>j.images&&j.images[id];
+      const keepGd=id=>isGd(id)&&store===Remote;
+      const has=id=>keepGd(id)||j.images&&j.images[id];
       for(const k of['shot1','shot2'])if(e[k]&&!has(e[k]))e[k]=null;
       for(const k of [...IMGK,...paraKeys(e)])e[k+'Img']=(e[k+'Img']||[]).filter(has);
-      for(const id of imgIds(e)){await store.putImg(id,j.images[id]);imgCache.delete(id)}
+      for(const id of imgIds(e)){if(keepGd(id))continue;await store.putImg(id,j.images[id]);imgCache.delete(id)}
       await store.put(e);btn.textContent=`가져오는 중 ${++n}/${j.entries.length}`;
     }
     cur=null;await refresh(true);dlg.close();alert(`${n}건을 가져왔습니다.`);
@@ -1489,6 +1705,7 @@ async function boot(){
     try{await loadSupabaseLib();Remote.init();const u=await Remote.user();
       if(!u){$('#where').textContent='동기화 · 로그인 필요';$('#list').innerHTML='<li class="empty">동기화 계정에 로그인해야 합니다. 위의 설정·백업에서 로그인하세요.</li>';return}
       store=Remote;$('#where').textContent='동기화 · '+u.email;
+      Drive.state.connected=false;Drive.status().then(st=>{if(st.connected&&cur&&cur.date&&isBlog(cur.date)&&mode==='edit')renderDoc()});
     }catch(err){$('#where').textContent='동기화 연결 실패';$('#list').innerHTML=`<li class="empty">${esc(err.message)} — 설정에서 저장 방식을 확인하세요.</li>`;return}
   }else{store=Local;$('#where').textContent='이 기기에 저장 중';
     if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}
@@ -1497,7 +1714,10 @@ async function boot(){
   if(!mq.matches&&!cur){if(tradeMode()){const f=tradeWeeks()[0];if(f)openTrade(f.wk)}else{const f=filtered()[0];if(f)openEntry(f.date)}}
 }
 if(history.state&&history.state.mj)history.replaceState(null,'');
-boot();
+// 구글 연결 후 돌아왔을 때 (?gdrive=connected|error&msg=…)
+const gdRet=(()=>{const q=new URLSearchParams(location.search);if(!q.has('gdrive'))return null;const r={ok:q.get('gdrive')==='connected',msg:q.get('msg')||''};history.replaceState(null,'',location.pathname);return r})();
+boot().then(()=>{if(!gdRet)return;
+  setTimeout(()=>alert(gdRet.ok?'구글 드라이브가 연결되었습니다.\n이제 새로 넣는 사진과 첨부파일은 드라이브의 \'시황 일지\' 폴더에 저장됩니다.\n기존 사진은 설정·백업 → \'기존 사진 드라이브로 옮기기\'로 옮길 수 있습니다.':'구글 드라이브 연결 실패: '+gdRet.msg),300)});
 
 /* ---- 설치형 앱(PWA) ---- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
