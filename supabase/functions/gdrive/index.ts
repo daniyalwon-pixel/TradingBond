@@ -14,8 +14,8 @@ const keyFrom = (single: string, multi: string) => {
 };
 const SRK = keyFrom("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEYS");
 const ANON = keyFrom("SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEYS");
-const CID = Deno.env.get("GOOGLE_CLIENT_ID") || "";
-const CSEC = Deno.env.get("GOOGLE_CLIENT_SECRET") || "";
+const CID = (Deno.env.get("GOOGLE_CLIENT_ID") || "").trim();      // 붙여넣을 때 딸려 온 공백·줄바꿈 제거
+const CSEC = (Deno.env.get("GOOGLE_CLIENT_SECRET") || "").trim();
 const FN_URL = `${SB_URL}/functions/v1/gdrive`;
 const FOLDER_NAME = "시황 일지";
 const MAX_BYTES = 12 * 1024 * 1024;
