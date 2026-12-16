@@ -247,7 +247,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 }
 
 /* section tabs */
-.tabs{display:grid;grid-template-columns:40px 1fr 1fr 1fr 1fr;gap:4px;margin:0 14px 8px;padding:3px;background:var(--bg);border:1px solid var(--rule);border-radius:8px}
+.tabs{display:grid;grid-template-columns:40px 1fr 1fr 1fr 1fr 40px;gap:4px;margin:0 14px 8px;padding:3px;background:var(--bg);border:1px solid var(--rule);border-radius:8px}
 .tabs button{border:0;background:transparent;border-radius:6px;padding:6px 0;font-size:13px;font-weight:600;color:var(--ink2)}
 .tabs button:hover{color:var(--ink)}
 .tabs button.on{background:var(--paper);color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.12)}
@@ -482,6 +482,31 @@ textarea.title-in{font-size:22px;font-weight:700;padding:12px 14px 4px !importan
 .wk-stats .d{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
 .wk-note{margin:0;padding:4px 14px 0;font-size:11px;color:var(--ink3)}
 @media (max-width:820px){.wk-stats{gap:6px;padding:10px 10px 2px}.wk-stats .st{padding:8px}.wk-stats .v{font-size:18px}.wk-note{padding:4px 10px 0}}
+
+/* '1' 글 (블로그형) */
+:root{--band4:#F4EFE6;--band4Ink:#5A4630;--blogTitle:#B2451C}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--band4:#2B251D;--band4Ink:#E9DCC8;--blogTitle:#F2A06E}}
+:root[data-theme="dark"]{--band4:#2B251D;--band4Ink:#E9DCC8;--blogTitle:#F2A06E}
+.tabs button[data-s=blog]{font-size:14px;font-weight:700}
+.tabs button[data-s=blog].on{color:var(--blogTitle);background:color-mix(in srgb,var(--band4) 80%,var(--paper))}
+.list-head[data-sec=blog] .sec-name{color:var(--blogTitle)}
+.item.k-blog .r1{gap:0}
+.item.k-blog .bd{font-size:11px;color:var(--ink3);font-weight:400;opacity:.85;font-variant-numeric:tabular-nums}
+.item.k-blog .t{font-size:15px;font-weight:700;color:var(--blogTitle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.item.k-blog.on{box-shadow:inset 3px 0 0 var(--blogTitle)}
+.kb.k-blog{background:var(--band4);color:var(--band4Ink)}
+.sheet.blog .row.band{background:var(--band4)}
+.sheet.blog .row.band .lab{color:var(--band4Ink)}
+.sheet.blog .note-title,.sheet.blog textarea.title-in{color:var(--blogTitle)!important}
+.sheet.blog .note-date{color:var(--ink3);opacity:.8;font-size:12px}
+.para+.para-sep,.para-sep{display:flex;align-items:center;gap:8px;margin:6px 14px 0;padding-top:10px;border-top:1px dashed var(--rule)}
+.val:not(.edit) .para-sep{margin:14px 0 6px}
+.para-sep span{font-size:11px;font-weight:600;color:var(--ink3);letter-spacing:.02em}
+.para-del{margin-left:auto;border:0;background:none;padding:2px 4px;font-size:11px;color:var(--ink3);cursor:pointer}
+.para-del:hover{color:var(--up)}
+.para-add{display:block;margin:6px 14px 14px;padding:7px 16px;border:1px dashed var(--blogTitle);border-radius:6px;background:transparent;color:var(--blogTitle);font-size:13px;font-weight:700}
+.para-add:hover{background:color-mix(in srgb,var(--blogTitle) 8%,transparent)}
+@media (max-width:820px){.sheet.blog .row.band .lab{display:none}.para-sep{margin:6px 12px 0}.para-add{margin:6px 12px 14px}}
 </style>
 </head>
 <body>
@@ -511,6 +536,7 @@ textarea.title-in{font-size:22px;font-weight:700;padding:12px 14px 4px !importan
       <button type="button" role="tab" data-s="week">Weekly</button>
       <button type="button" role="tab" data-s="day">Daily</button>
       <button type="button" role="tab" data-s="note">FICC</button>
+      <button type="button" role="tab" data-s="blog" title="글">1</button>
     </nav></div>
   </aside>
   <main class="main">
@@ -581,7 +607,7 @@ create policy "own rows" on journal_img for all
       <p>설치 버튼이 안 보이면: 크롬 ⋮ → 전송, 저장, 공유(또는 도구 더보기) → <b>바로가기 만들기</b> → '창으로 열기' 체크 → 만들기. 바탕화면에 아이콘이 생기고 주소창 없는 창으로 열립니다.</p>
     </div>
   </div>
-<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.11.17-c · 바탕화면 아이콘 안내</p></dialog>
+<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.16-a · '1' 글 탭</p></dialog>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -600,12 +626,15 @@ function isoWeek(ds){const d=new Date(ds+'T00:00:00');const day=(d.getDay()+6)%7
 function weekStart(k){const[y,w]=k.split('-W').map(Number);const j=new Date(y,0,4);const day=(j.getDay()+6)%7;return new Date(y,0,4-day+(w-1)*7).toLocaleDateString('sv-SE')}
 const md=ds=>ds.slice(5).replace('-','.');
 const weekRange=k=>{const s=weekStart(k);return `${md(s)} ~ ${md(addDays(s,6))}`};
-const isNote=k=>/^N-/.test(k||'');
-const kindOf=k=>isWeek(k)?'week':isNote(k)?'note':'day';
+const isNote=k=>/^[NP]-/.test(k||''); // FICC 노트(N-)와 '1' 글(P-) 공통: 제목·날짜·본문 구조
+const isBlog=k=>/^P-/.test(k||'');
+const kindOf=k=>isWeek(k)?'week':isBlog(k)?'blog':isNote(k)?'note':'day';
 const dOf=e=>isNote(e.date)?(e.day||''):e.date;
 const sOf=e=>isWeek(e.date)?weekStart(e.date):dOf(e);
 const eOf=e=>isWeek(e.date)?addDays(weekStart(e.date),6):dOf(e);
-const KIND_LABEL={day:'Daily',week:'Weekly',note:'FICC'};
+const KIND_LABEL={day:'Daily',week:'Weekly',note:'FICC',blog:'1'};
+// '1' 글의 추가 문단: e.paras=['bp2','bp3',…] 순서대로, 각 문단 글은 e[key], 사진은 e[key+'Img']
+const paraKeys=e=>Array.isArray(e&&e.paras)?e.paras.filter(k=>/^bp\d+$/.test(k)):[];
 
 const FIELDS=[
   {k:'pnl',label:'손익',ph:'예: +1.2억 / -3,500만'},
@@ -637,10 +666,11 @@ function norm(e){
   delete e.comment;
   for(const k of IMGK){if(!Array.isArray(e[k+'Img']))e[k+'Img']=[]}
   e.kind=kindOf(e.date);
-  if(e.kind==='note'&&!e.day)e.day=new Date(e.createdAt||Date.now()).toLocaleDateString('sv-SE');
+  if(paraKeys(e).length)for(const k of paraKeys(e)){if(typeof e[k]!=='string')e[k]=e[k]||'';if(!Array.isArray(e[k+'Img']))e[k+'Img']=[]}
+  if(isNote(e.date)&&!e.day)e.day=new Date(e.createdAt||Date.now()).toLocaleDateString('sv-SE');
   return e;
 }
-const imgIds=e=>[e.shot1,e.shot2,...IMGK.flatMap(k=>e[k+'Img']||[])].filter(Boolean);
+const imgIds=e=>[e.shot1,e.shot2,...IMGK.flatMap(k=>e[k+'Img']||[]),...paraKeys(e).flatMap(k=>e[k+'Img']||[])].filter(Boolean);
 
 /* ================= storage ================= */
 const CFG_KEY='market-journal-config';
@@ -722,9 +752,9 @@ function hl(text){
 }
 const NUM_PREFIX=/^\s*\d{1,2}[.)]\s*(?=[+\-−▲▼]|\d+\.\d)/;
 function pnlClass(s){s=String(s||'').replace(NUM_PREFIX,'');const m=String(s||'').match(/([+\-−▲▼]?)\s*(\d[\d,]*(?:\.\d+)?)/);if(!m)return'';if(!parseFloat(m[2].replace(/,/g,'')))return'';return/[-−▼]/.test(m[1])?'down':'up'}
-function hay(e){return((isWeek(e.date)?e.date+' 주간 weekly ':isNote(e.date)?(e.day||'')+' ficc ':e.date+' daily ')+TEXT_KEYS.map(k=>e[k]||'').join(' ')).toLowerCase()}
+function hay(e){return((isWeek(e.date)?e.date+' 주간 weekly ':isBlog(e.date)?(e.day||'')+' 글 ':isNote(e.date)?(e.day||'')+' ficc ':e.date+' daily ')+[...TEXT_KEYS,...paraKeys(e)].map(k=>e[k]||'').join(' ')).toLowerCase()}
 let section='day',tradeWeek=null;
-try{const s0=localStorage.getItem('mj-section');if(['day','week','fav','note','trade'].includes(s0))section=s0;if(s0==='week'&&localStorage.getItem('mj-wkview')==='trade'){section='trade';localStorage.setItem('mj-section','trade')}localStorage.removeItem('mj-wkview')}catch{}
+try{const s0=localStorage.getItem('mj-section');if(['day','week','fav','note','trade','blog'].includes(s0))section=s0;if(s0==='week'&&localStorage.getItem('mj-wkview')==='trade'){section='trade';localStorage.setItem('mj-section','trade')}localStorage.removeItem('mj-wkview')}catch{}
 const inSection=e=>section==='fav'?!!e.fav:kindOf(e.date)===section;
 const byDate=(a,b)=>{const x=sOf(a),y=sOf(b);return x<y?1:x>y?-1:(b.createdAt||0)-(a.createdAt||0)};
 function filtered(){
@@ -736,23 +766,24 @@ function filtered(){
 }
 function snippet(e){
   const t=toks();if(!t.length)return'';
-  for(const k of TEXT_KEYS){const v=String(e[k]||''),i=v.toLowerCase().indexOf(t[0]);
+  for(const k of [...TEXT_KEYS,...paraKeys(e)]){const v=String(e[k]||''),i=v.toLowerCase().indexOf(t[0]);
     if(i>=0){const s=Math.max(0,i-24);return(s>0?'…':'')+v.slice(s,i+60).replace(/\s+/g,' ')}}
   return'';
 }
 function setStatus(msg,err){const s=$('#status');s.textContent=msg;s.classList.toggle('err',!!err)}
 
 /* ================= lists ================= */
-const NEW_LABEL={day:'새 일간',week:'새 주간',note:'새 노트'};
+const NEW_LABEL={day:'새 일간',week:'새 주간',note:'새 노트',blog:'새 글'};
 const tradeMode=()=>section==='trade';
 function renderTabs(){
   document.querySelectorAll('#tabs button').forEach(x=>{const on=x.dataset.s===section;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});
-  $('#secName').textContent={fav:'★ 즐겨찾기',trade:'Weekly Trade',week:'Weekly',day:'Daily',note:'FICC'}[section];
+  $('#secName').textContent={fav:'★ 즐겨찾기',trade:'Weekly Trade',week:'Weekly',day:'Daily',note:'FICC',blog:'1'}[section];
   const nb=$('#newBtn');nb.hidden=section==='fav'||tradeMode();nb.textContent=NEW_LABEL[section]||'';
 }
 function itemHead(e){
   const k=kindOf(e.date);
   if(k==='week')return`<span class="d">${+e.date.slice(6)}주차</span><span class="w">${weekRange(e.date)}</span>`;
+  if(k==='blog')return`<span class="bd">${e.day?e.day.replace(/-/g,'.')+' '+wd(e.day):''}</span>`;
   if(k==='note')return`<span class="d">${e.day?md(e.day):''}</span><span class="w">${e.day?wd(e.day):''}</span>`;
   return`<span class="d">${md(e.date)}</span><span class="w">${wd(e.date)}</span>`;
 }
@@ -891,15 +922,15 @@ function renderList(){
   const total=entries.filter(inSection).length;
   $('#count').textContent=`${arr.length}${total!==arr.length?` / ${total}`:''}건`;
   if(!arr.length){
-    const msg=total?'조건에 맞는 기록이 없습니다.':{day:'아직 기록이 없습니다. 새 일간을 눌러 오늘 시황을 적어보세요.',week:'주간 기록이 없습니다. 새 주간을 눌러 이번 주를 정리해 보세요.',note:'FICC 노트가 없습니다. 새 노트를 눌러 공부한 내용이나 아이디어를 적어보세요.',fav:'즐겨찾기한 문서가 없습니다. 문서를 열고 ☆를 누르면 여기에 모입니다.'}[section];
+    const msg=total?'조건에 맞는 기록이 없습니다.':{day:'아직 기록이 없습니다. 새 일간을 눌러 오늘 시황을 적어보세요.',week:'주간 기록이 없습니다. 새 주간을 눌러 이번 주를 정리해 보세요.',note:'FICC 노트가 없습니다. 새 노트를 눌러 공부한 내용이나 아이디어를 적어보세요.',blog:'아직 글이 없습니다. 새 글을 눌러 자유롭게 적어보세요.',fav:'즐겨찾기한 문서가 없습니다. 문서를 열고 ☆를 누르면 여기에 모입니다.'}[section];
     ul.innerHTML=`<li class="empty">${msg}</li>`;return;
   }
   let html='',m='';
   for(const e of arr){
     const mm=(sOf(e)||'').slice(0,7);
-    if(mm&&mm!==m){m=mm;html+=`<li class="month">${mm.slice(0,4)}년 ${+mm.slice(5)}월</li>`}
+    if(section!=='blog'&&mm&&mm!==m){m=mm;html+=`<li class="month">${mm.slice(0,4)}년 ${+mm.slice(5)}월</li>`}
     const k=kindOf(e.date);
-    const title=k==='note'?(e.title||(e.body||'').split('\n')[0]||'(제목 없음)'):(e.p1||(e.c1||e.c2||e.c3||'').split('\n')[0]||'(요약 없음)');
+    const title=(k==='note'||k==='blog')?(e.title||(e.body||'').split('\n')[0]||'(제목 없음)'):(e.p1||(e.c1||e.c2||e.c3||'').split('\n')[0]||'(요약 없음)');
     const sn=snippet(e);
     const badge=section==='fav'?`<span class="kb k-${k}">${KIND_LABEL[k]}</span>`:'';
     html+=`<li><button class="item k-${k}${cur&&cur.date===e.date?' on':''}" data-d="${esc(e.date)}">
@@ -960,27 +991,62 @@ function setupPager(grid,pager){
   pager.onclick=e=>{const b=e.target.closest('button[data-p]');if(!b)return;pageIdx=+b.dataset.p;mark();grid.scrollTo({left:pageIdx*grid.clientWidth,behavior:'smooth'})};
 }
 function renderNote(sc,edit){
-  const sheet=document.createElement('div');sheet.className='sheet note';
-  const[br,bv]=row('FICC','band');bv.classList.add('edit');
+  const blog=isBlog(cur.date);
+  const sheet=document.createElement('div');sheet.className='sheet note'+(blog?' blog':'');
+  const dateTxt=cur.day?cur.day.replace(/-/g,'.')+' '+wd(cur.day)+'요일':'';
+  const[br,bv]=row(blog?'1':'FICC','band');bv.classList.add('edit');
   if(edit){
     const t=ta('title','제목');t.classList.add('title-in');bv.append(t);
-    bv.insertAdjacentHTML('beforeend',`<div class="note-date">${cur.day?cur.day.replace(/-/g,'.')+' '+wd(cur.day)+'요일':''}</div>`);
+    bv.insertAdjacentHTML('beforeend',`<div class="note-date">${dateTxt}</div>`);
   }else{
-    bv.innerHTML=`<div class="bigdate note-title">${cur.title?hl(cur.title):'(제목 없음)'}</div><div class="note-date">${cur.day?cur.day.replace(/-/g,'.')+' '+wd(cur.day)+'요일':''}</div>`;
+    bv.innerHTML=`<div class="bigdate note-title">${cur.title?hl(cur.title):'(제목 없음)'}</div><div class="note-date">${dateTxt}</div>`;
   }
   sheet.append(br);
-  const hasImg=(cur.bodyImg||[]).length;
-  if(edit||cur.body||hasImg){
+  const paras=blog?paraKeys(cur):[];
+  const hasAny=k=>cur[k]||(cur[k+'Img']||[]).length;
+  if(edit||hasAny('body')||paras.some(hasAny)){
     const[r,val]=row('내용');
-    if(edit){val.classList.add('edit');const t=ta('body','공부한 내용, 구조, 아이디어, 참고 자료…',8);val.append(t);const th=thumbs('body',true);th.classList.add('fthumbs');val.append(th)}
-    else{val.innerHTML=cur.body?`<div class="mt">${hl(cur.body)}</div>`:'';if(hasImg)val.append(thumbs('body',false))}
+    const block=(k,ph,rows)=>{
+      const wrap=document.createElement('div');wrap.className='para';wrap.dataset.k=k;
+      if(edit){const t=ta(k,ph,rows);wrap.append(t);const th=thumbs(k,true);th.classList.add('fthumbs');wrap.append(th)}
+      else{if(cur[k])wrap.insertAdjacentHTML('beforeend',`<div class="mt">${hl(cur[k])}</div>`);if((cur[k+'Img']||[]).length)wrap.append(thumbs(k,false))}
+      return wrap;
+    };
+    if(edit){val.classList.add('edit')}
+    if(edit||hasAny('body'))val.append(block('body',blog?'내용을 입력하세요':'공부한 내용, 구조, 아이디어, 참고 자료…',blog?4:8));
+    paras.forEach((k,i)=>{
+      if(!edit&&!hasAny(k))return;
+      const sep=document.createElement('div');sep.className='para-sep';
+      sep.innerHTML=`<span>문단 ${i+2}</span>`;
+      if(edit){const x=document.createElement('button');x.type='button';x.className='para-del';x.textContent='문단 삭제';x.onclick=()=>removePara(k);sep.append(x)}
+      val.append(sep,block(k,'',3));
+    });
+    if(edit&&blog){
+      const add=document.createElement('button');add.type='button';add.className='para-add';add.textContent='+ 추가';add.title='아래에 새 문단을 추가합니다';
+      add.onclick=addPara;val.append(add);
+    }
     sheet.append(r);
   }else sheet.insertAdjacentHTML('beforeend','<div class="row"><div class="lab"></div><div class="val" style="color:var(--ink3)">내용이 없습니다. 수정을 눌러 작성하세요.</div></div>');
   const np=document.createElement('div');np.className='pane main-pane';np.append(sheet);
   const ng=document.createElement('div');ng.className='doc-grid solo';ng.append(np);
   mountDoc(sc,[ng]);
-  if(edit&&!mq.matches)np.insertAdjacentHTML('beforeend','<p class="hint">입력하면 자동 저장됩니다. 내용 칸에 커서를 두고 Ctrl+V로 캡처 이미지를 붙여넣을 수 있습니다.</p>');
+  if(edit&&!mq.matches)np.insertAdjacentHTML('beforeend',`<p class="hint">입력하면 자동 저장됩니다. 글 칸에 커서를 두고 Ctrl+V로 캡처 이미지를 붙여넣을 수 있습니다.${blog?' \'+ 추가\'로 문단을 나눠 이어 쓸 수 있습니다.':''}</p>`);
   hydrateImages(sc);
+}
+function addPara(){
+  if(!cur||!isBlog(cur.date))return;
+  const used=new Set(paraKeys(cur));let n=2;while(used.has('bp'+n)||cur['bp'+n]!==undefined)n++;
+  const k='bp'+n;cur.paras=[...paraKeys(cur),k];cur[k]='';cur[k+'Img']=[];
+  scheduleSave();renderDoc();
+  const t=document.querySelector(`textarea[data-k="${k}"]`);if(t){t.focus();t.scrollIntoView({block:'center',behavior:'smooth'})}
+}
+async function removePara(k){
+  if(!cur)return;
+  if((cur[k]||(cur[k+'Img']||[]).length)&&!confirm('이 문단을 삭제할까요? 문단의 글과 사진이 함께 지워집니다.'))return;
+  const ids=cur[k+'Img']||[];
+  cur.paras=paraKeys(cur).filter(x=>x!==k);delete cur[k];delete cur[k+'Img'];
+  scheduleSave();renderDoc();
+  for(const id of ids){try{await store.delImg(id);imgCache.delete(id)}catch{}}
 }
 const FETCH={
   close:{type:'close',label:'인포맥스 [채권-마감] 불러오기'},
@@ -1175,7 +1241,7 @@ document.addEventListener('paste',e=>{
   if(!fs.length)return;
   e.preventDefault();
   const a=document.activeElement;
-  const ck=a&&a.tagName==='TEXTAREA'&&IMGK.includes(a.dataset.k)?a.dataset.k:null;
+  const ck=a&&a.tagName==='TEXTAREA'&&(IMGK.includes(a.dataset.k)||/^bp\d+$/.test(a.dataset.k||''))?a.dataset.k:null;
   if(ck){fs.forEach(f=>upload({type:'cimg',k:ck},f));return}
   const sl=a?.closest?.('.slot');
   const k=sl?sl.dataset.k:(!cur.shot1?'shot1':!cur.shot2?'shot2':null);
@@ -1219,7 +1285,7 @@ async function openEntry(key){
   const ex=entries.find(e=>e.date===key);
   if(ex){cur=norm(JSON.parse(JSON.stringify(ex)));isNew=false;mode=mq.matches?'read':'edit'}
   else{cur=blank(key);isNew=true;mode='edit'}
-  setStatus(isNew?({week:'새 주간 기록',note:'새 FICC 노트',day:'새 기록'}[kindOf(key)]):'');
+  setStatus(isNew?({week:'새 주간 기록',note:'새 FICC 노트',blog:'새 글',day:'새 기록'}[kindOf(key)]):'');
   $('#app').dataset.view='doc';
   pageIdx=0;lastRendered=null;
   pushDocState(key);
@@ -1228,6 +1294,7 @@ async function openEntry(key){
 $('#newBtn').onclick=()=>{
   if(section==='week')openEntry(isoWeek(today()));
   else if(section==='note')openEntry('N-'+uid());
+  else if(section==='blog')openEntry('P-'+uid());
   else if(section==='day')openEntry(today());
 };
 $('#favBtn').onclick=async()=>{
@@ -1257,7 +1324,7 @@ $('#backBtn').onclick=()=>goList();
 $('#modeBtn').onclick=async()=>{if(mode==='edit')await settle();mode=mode==='edit'?'read':'edit';renderDoc()};
 $('#delBtn').onclick=async()=>{
   if(!cur)return;
-  const name=isWeek(cur.date)?`${cur.date.slice(0,4)}년 ${+cur.date.slice(6)}주차`:isNote(cur.date)?`'${cur.title||'제목 없음'}' 노트`:cur.date;
+  const name=isWeek(cur.date)?`${cur.date.slice(0,4)}년 ${+cur.date.slice(6)}주차`:isNote(cur.date)?`'${cur.title||'제목 없음'}' ${isBlog(cur.date)?'글':'노트'}`:cur.date;
   if(!confirm(`${name} 기록을 삭제할까요? 되돌릴 수 없습니다.`))return;
   clearTimeout(saveTimer);dirty=false;while(saving)await sleep(80);
   const c=cur;cur=null;isNew=false;
@@ -1382,7 +1449,7 @@ $('#impIn').onchange=async e=>{
       const e=norm(Object.assign(blank(x.date),x));
       const has=id=>j.images&&j.images[id];
       for(const k of['shot1','shot2'])if(e[k]&&!has(e[k]))e[k]=null;
-      for(const k of IMGK)e[k+'Img']=e[k+'Img'].filter(has);
+      for(const k of [...IMGK,...paraKeys(e)])e[k+'Img']=(e[k+'Img']||[]).filter(has);
       for(const id of imgIds(e)){await store.putImg(id,j.images[id]);imgCache.delete(id)}
       await store.put(e);btn.textContent=`가져오는 중 ${++n}/${j.entries.length}`;
     }
