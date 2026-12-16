@@ -249,7 +249,7 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 }
 
 /* section tabs */
-.tabs{display:grid;grid-template-columns:40px 1fr 1fr 1fr 1fr 40px;gap:4px;margin:0 14px 8px;padding:3px;background:var(--bg);border:1px solid var(--rule);border-radius:8px}
+.tabs{display:grid;grid-template-columns:40px 1fr 1fr 1fr 1fr 48px;gap:4px;margin:0 14px 8px;padding:3px;background:var(--bg);border:1px solid var(--rule);border-radius:8px}
 .tabs button{border:0;background:transparent;border-radius:6px;padding:6px 0;font-size:13px;font-weight:600;color:var(--ink2)}
 .tabs button:hover{color:var(--ink)}
 .tabs button.on{background:var(--paper);color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.12)}
@@ -558,7 +558,7 @@ textarea.title-in{font-size:22px;font-weight:700;padding:12px 14px 4px !importan
       <button type="button" role="tab" data-s="week">Weekly</button>
       <button type="button" role="tab" data-s="day">Daily</button>
       <button type="button" role="tab" data-s="note">FICC</button>
-      <button type="button" role="tab" data-s="blog" title="글">1</button>
+      <button type="button" role="tab" data-s="blog" title="글">the1</button>
     </nav></div>
   </aside>
   <main class="main">
@@ -619,14 +619,14 @@ create policy "own rows" on journal_img for all
     <div class="sep"></div>
     <div class="grid" id="gdBox">
       <h3>구글 드라이브 (사진·첨부 저장)</h3>
-      <p>연결하면 새로 넣는 사진과 '1' 탭 첨부파일(12MB 이하)이 내 구글 드라이브의 <b>시황 일지</b> 폴더에 저장됩니다. 글은 지금처럼 Supabase에 저장됩니다. 한 번 연결하면 PC·휴대폰 모두 적용됩니다.</p>
+      <p>연결하면 새로 넣는 사진과 'the1' 탭 첨부파일(12MB 이하)이 내 구글 드라이브의 <b>시황 일지</b> 폴더에 저장됩니다. 글은 지금처럼 Supabase에 저장됩니다. 한 번 연결하면 PC·휴대폰 모두 적용됩니다.</p>
       <div class="acts"><button class="btn primary" id="gdConn">구글 드라이브 연결</button><button class="btn" id="gdMove" hidden>기존 사진 드라이브로 옮기기</button><button class="btn" id="gdOff" hidden>연결 해제</button></div>
       <div class="msg" id="gdMsg"></div>
     </div>
     <div class="sep"></div>
     <div class="grid">
       <h3>백업</h3>
-      <p>현재 저장소의 기록과 스크린샷을 JSON 파일 하나로 내보내거나 가져옵니다(드라이브에 있는 사진 포함, '1' 탭 첨부파일은 드라이브에만 보관). Claude 버전에서 내보낸 파일도 가져올 수 있습니다.</p>
+      <p>현재 저장소의 기록과 스크린샷을 JSON 파일 하나로 내보내거나 가져옵니다(드라이브에 있는 사진 포함, 'the1' 탭 첨부파일은 드라이브에만 보관). Claude 버전에서 내보낸 파일도 가져올 수 있습니다.</p>
       <div class="acts"><button class="btn" id="expBtn">백업 내보내기</button><button class="btn" id="impBtn">백업 가져오기</button></div>
     </div>
     <div class="sep"></div>
@@ -637,7 +637,7 @@ create policy "own rows" on journal_img for all
       <p>설치 버튼이 안 보이면: 크롬 ⋮ → 전송, 저장, 공유(또는 도구 더보기) → <b>바로가기 만들기</b> → '창으로 열기' 체크 → 만들기. 바탕화면에 아이콘이 생기고 주소창 없는 창으로 열립니다.</p>
     </div>
   </div>
-<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.17-a · 상단·하단 검은색</p></dialog>
+<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.17-b · 탭 이름 the1</p></dialog>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -662,7 +662,7 @@ const kindOf=k=>isWeek(k)?'week':isBlog(k)?'blog':isNote(k)?'note':'day';
 const dOf=e=>isNote(e.date)?(e.day||''):e.date;
 const sOf=e=>isWeek(e.date)?weekStart(e.date):dOf(e);
 const eOf=e=>isWeek(e.date)?addDays(weekStart(e.date),6):dOf(e);
-const KIND_LABEL={day:'Daily',week:'Weekly',note:'FICC',blog:'1'};
+const KIND_LABEL={day:'Daily',week:'Weekly',note:'FICC',blog:'the1'};
 // '1' 글의 추가 문단: e.paras=['bp2','bp3',…] 순서대로, 각 문단 글은 e[key], 사진은 e[key+'Img']
 const paraKeys=e=>Array.isArray(e&&e.paras)?e.paras.filter(k=>/^bp\d+$/.test(k)):[];
 
@@ -847,7 +847,7 @@ const NEW_LABEL={day:'새 일간',week:'새 주간',note:'새 노트',blog:'새 
 const tradeMode=()=>section==='trade';
 function renderTabs(){
   document.querySelectorAll('#tabs button').forEach(x=>{const on=x.dataset.s===section;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)});
-  $('#secName').textContent={fav:'★ 즐겨찾기',trade:'Weekly Trade',week:'Weekly',day:'Daily',note:'FICC',blog:'1'}[section];
+  $('#secName').textContent={fav:'★ 즐겨찾기',trade:'Weekly Trade',week:'Weekly',day:'Daily',note:'FICC',blog:'the1'}[section];
   const nb=$('#newBtn');nb.hidden=section==='fav'||tradeMode();nb.textContent=NEW_LABEL[section]||'';
 }
 function itemHead(e){
@@ -1064,7 +1064,7 @@ function renderNote(sc,edit){
   const blog=isBlog(cur.date);
   const sheet=document.createElement('div');sheet.className='sheet note'+(blog?' blog':'');
   const dateTxt=cur.day?cur.day.replace(/-/g,'.')+' '+wd(cur.day)+'요일':'';
-  const[br,bv]=row(blog?'1':'FICC','band');bv.classList.add('edit');
+  const[br,bv]=row(blog?'the1':'FICC','band');bv.classList.add('edit');
   if(edit){
     const t=ta('title','제목');t.classList.add('title-in');bv.append(t);
     bv.insertAdjacentHTML('beforeend',`<div class="note-date">${dateTxt}</div>`);
