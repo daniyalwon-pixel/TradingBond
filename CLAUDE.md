@@ -18,11 +18,11 @@
 
 ## 구글 드라이브 저장 (사진·첨부파일)
 - 글은 Supabase, 사진과 '1' 탭 첨부파일은 사용자 구글 드라이브 '시황 일지' 폴더(권한 drive.file = 앱이 만든 파일만).
-- Edge Function `gdrive` (소스 `supabase/functions/gdrive/index.ts`, verify_jwt=false — 구글 콜백 때문. POST 요청은 함수 안에서 `/auth/v1/user`로 로그인 확인). 동작: `status`, `auth-url`(return_to는 github.io/localhost만), 구글 GET 콜백, `x-action: upload`(원본 바이트 + `x-name` 헤더, 12MB 제한), `get`, `trash`(휴지통), `disconnect`.
+- Edge Function `gdrive` (소스 `supabase/functions/gdrive/index.ts`, verify_jwt=false — 구글 콜백 때문. POST 요청은 함수 안에서 `/auth/v1/user`로 로그인 확인). 동작: `status`, `auth-url`(return_to는 github.io/localhost만), 구글 GET 콜백, `x-action: upload`(원본 바이트 + `x-name` 헤더, 20MB 제한), `upload-session`(큰 파일용 1회용 구글 업로드 주소, Origin 허용 목록), `get`, `trash`(휴지통), `disconnect`.
 - 비밀값은 Supabase Edge Function Secrets의 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`에만 둔다(index.html·저장소에 절대 넣지 않음). 구글 리디렉션 URI: `https://zfsrbgjfvclhwlgropnt.supabase.co/functions/v1/gdrive`.
 - 테이블 `gdrive_tokens`(user_id, refresh_token, access_token, expires_at, folder_id, email), `gdrive_oauth_states`(state, user_id, return_to) — RLS 켜고 anon/authenticated 권한 전부 회수(서비스 키로만 접근).
 - 앱: 사진 id가 `gd:<드라이브 파일 id>`이면 드라이브에서 읽음(Cache Storage `mj-gdrive`에 보관), 아니면 기존 `journal_img`. 드라이브 연결 시 새 사진은 드라이브로, 실패하면 기존 저장소로 대체 저장. `Remote.delImg`는 gd: id를 드라이브 휴지통으로 보냄.
-- '1' 글 첨부: `body`/`bpN` 각각 `<k>Files` = [{id:'gd:…', name, size, mime}]. '+ 파일' 버튼·끌어다 놓기, 칩 클릭 시 PDF(내장 뷰어 있을 때)·이미지·텍스트는 앱 안 보기, 그 외는 내려받기. 파일 이름도 검색됨. 문단·문서 삭제 시 드라이브 휴지통으로.
+- '1' 글 첨부: `body`/`bpN` 각각 `<k>Files` = [{id:'gd:…', name, size, mime}]. '+ 파일' 버튼·끌어다 놓기(20MB 한도, 4MB 초과는 `upload-session`으로 받은 구글 이어 올리기 주소에 브라우저가 직접 PUT), 칩 클릭 시 PDF(내장 뷰어 있을 때)·이미지·텍스트는 앱 안 보기, 그 외는 내려받기. 파일 이름도 검색됨. 문단·문서 삭제 시 드라이브 휴지통으로.
 - 설정 창 '구글 드라이브' 칸: 연결 / 연결 해제 / 기존 사진 드라이브로 옮기기(사진 업로드 → 문서 id 교체 저장 → DB 행 삭제 순서, 중단돼도 다시 누르면 이어서).
 - 백업 내보내기는 드라이브 사진도 dataURL로 포함, 첨부파일은 제외(드라이브에만). 가져오기 시 동기화 모드에서는 gd: id를 그대로 둔다.
 

@@ -619,7 +619,7 @@ create policy "own rows" on journal_img for all
     <div class="sep"></div>
     <div class="grid" id="gdBox">
       <h3>구글 드라이브 (사진·첨부 저장)</h3>
-      <p>연결하면 새로 넣는 사진과 'the1' 탭 첨부파일(12MB 이하)이 내 구글 드라이브의 <b>시황 일지</b> 폴더에 저장됩니다. 글은 지금처럼 Supabase에 저장됩니다. 한 번 연결하면 PC·휴대폰 모두 적용됩니다.</p>
+      <p>연결하면 새로 넣는 사진과 'the1' 탭 첨부파일(20MB 이하)이 내 구글 드라이브의 <b>시황 일지</b> 폴더에 저장됩니다. 글은 지금처럼 Supabase에 저장됩니다. 한 번 연결하면 PC·휴대폰 모두 적용됩니다.</p>
       <div class="acts"><button class="btn primary" id="gdConn">구글 드라이브 연결</button><button class="btn" id="gdMove" hidden>기존 사진 드라이브로 옮기기</button><button class="btn" id="gdOff" hidden>연결 해제</button></div>
       <div class="msg" id="gdMsg"></div>
     </div>
@@ -637,7 +637,7 @@ create policy "own rows" on journal_img for all
       <p>설치 버튼이 안 보이면: 크롬 ⋮ → 전송, 저장, 공유(또는 도구 더보기) → <b>바로가기 만들기</b> → '창으로 열기' 체크 → 만들기. 바탕화면에 아이콘이 생기고 주소창 없는 창으로 열립니다.</p>
     </div>
   </div>
-<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.17-b · 탭 이름 the1</p></dialog>
+<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.17-c · 첨부 20MB</p></dialog>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -753,7 +753,7 @@ const Remote={
 };
 /* ---- 구글 드라이브: 사진·첨부파일 저장소 (Edge Function 'gdrive' 경유, id는 'gd:<드라이브 파일 id>') ---- */
 const GD='gd:',isGd=id=>typeof id==='string'&&id.startsWith(GD);
-const GD_MAX=12*1024*1024;
+const GD_MAX=20*1024*1024,GD_DIRECT=4*1024*1024;   // 첨부 한도 20MB, 4MB 넘으면 구글에 직접 올림
 const Drive={
   state:{configured:false,connected:false,email:null,checked:false},
   get on(){return store===Remote&&this.state.connected},
@@ -768,7 +768,16 @@ const Drive={
     return r;
   },
   async status(){try{Object.assign(this.state,await(await this.req({action:'status'})).json())}catch{}this.state.checked=true;return this.state},
-  async upload(blob,name){if(blob.size>GD_MAX)throw new Error('12MB를 넘는 파일은 올릴 수 없습니다');return(await this.req(null,{headers:{'x-action':'upload','x-name':encodeURIComponent(name),'Content-Type':blob.type||'application/octet-stream'},body:blob})).json()},
+  async upload(blob,name){
+    if(blob.size>GD_MAX)throw new Error('20MB를 넘는 파일은 올릴 수 없습니다');
+    const mime=blob.type||'application/octet-stream';
+    if(blob.size>GD_DIRECT){   // 큰 파일: 서버가 만든 1회용 '이어 올리기' 주소로 브라우저가 구글에 직접 전송
+      const{url}=await(await this.req({action:'upload-session',name,mime,size:blob.size,origin:location.origin})).json();
+      const r=await fetch(url,{method:'PUT',headers:{'Content-Type':mime},body:blob});
+      if(!r.ok)throw new Error('드라이브 업로드 실패 ('+r.status+')');
+      const f=await r.json();return{id:f.id,name:f.name,size:+(f.size||blob.size),mime:f.mimeType||mime};
+    }
+    return(await this.req(null,{headers:{'x-action':'upload','x-name':encodeURIComponent(name),'Content-Type':mime},body:blob})).json()},
   ckey:id=>'https://gdrive.cache/'+id,
   async blob(fid){
     let c=null;
@@ -1079,7 +1088,7 @@ function renderNote(sc,edit){
     const block=(k,ph,rows)=>{
       const wrap=document.createElement('div');wrap.className='para';wrap.dataset.k=k;
       if(edit){const t=ta(k,ph,rows);wrap.append(t);const th=thumbs(k,true);th.classList.add('fthumbs');
-        if(blog){const fb=document.createElement('button');fb.className='addimg';fb.type='button';fb.textContent='+ 파일';fb.title='문서·PDF 등 첨부 (12MB 이하, 구글 드라이브에 저장) — 이 문단에 파일을 끌어다 놓아도 됩니다';fb.onclick=()=>pickFiles(k);th.append(fb);dropZone(wrap,k)}
+        if(blog){const fb=document.createElement('button');fb.className='addimg';fb.type='button';fb.textContent='+ 파일';fb.title='문서·PDF 등 첨부 (20MB 이하, 구글 드라이브에 저장) — 이 문단에 파일을 끌어다 놓아도 됩니다';fb.onclick=()=>pickFiles(k);th.append(fb);dropZone(wrap,k)}
         wrap.append(th)}
       else{if(cur[k])wrap.insertAdjacentHTML('beforeend',`<div class="mt">${hl(cur[k])}</div>`);if((cur[k+'Img']||[]).length)wrap.append(thumbs(k,false))}
       if(blog){const fl=fileChips(k,edit);if(fl)wrap.append(fl)}
@@ -1172,7 +1181,7 @@ async function attachFiles(k,files){
   if(!cur||!files.length)return;
   if(!Drive.on){pickFiles(k);return}
   const date=cur.date,big=files.filter(f=>f.size>GD_MAX);
-  if(big.length)alert(`12MB를 넘는 파일은 첨부할 수 없습니다:\n${big.map(f=>`· ${f.name} (${fmtSize(f.size)})`).join('\n')}`);
+  if(big.length)alert(`20MB를 넘는 파일은 첨부할 수 없습니다:\n${big.map(f=>`· ${f.name} (${fmtSize(f.size)})`).join('\n')}`);
   for(const f of files.filter(f=>f.size<=GD_MAX&&f.size>0)){
     setStatus(`첨부 올리는 중… ${f.name}`);
     try{

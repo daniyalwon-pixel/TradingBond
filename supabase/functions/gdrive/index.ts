@@ -18,7 +18,7 @@ const CID = (Deno.env.get("GOOGLE_CLIENT_ID") || "").trim();      // 붙여넣�
 const CSEC = (Deno.env.get("GOOGLE_CLIENT_SECRET") || "").trim();
 const FN_URL = `${SB_URL}/functions/v1/gdrive`;
 const FOLDER_NAME = "시황 일지";
-const MAX_BYTES = 12 * 1024 * 1024;
+const MAX_BYTES = 20 * 1024 * 1024;
 const ALLOWED_RETURN = [/^https:\/\/daniyalwon-pixel\.github\.io\/TradingBond\//i, /^http:\/\/localhost(:\d+)?\//i];
 
 const CORS = {
@@ -111,10 +111,10 @@ async function upload(uid: string, req: Request) {
   const name = decodeURIComponent(req.headers.get("x-name") || "file").slice(0, 200) || "file";
   const mime = (req.headers.get("content-type") || "application/octet-stream").split(";")[0];
   const len = +(req.headers.get("content-length") || 0);
-  if (len > MAX_BYTES) throw new HttpError(413, "파일이 12MB를 넘습니다.");
+  if (len > MAX_BYTES) throw new HttpError(413, "파일이 20MB를 넘습니다.");
   const data = new Uint8Array(await req.arrayBuffer());
   if (!data.length) throw new HttpError(400, "빈 파일입니다.");
-  if (data.length > MAX_BYTES) throw new HttpError(413, "파일이 12MB를 넘습니다.");
+  if (data.length > MAX_BYTES) throw new HttpError(413, "파일이 20MB를 넘습니다.");
   const { token, row } = await accessToken(uid);
   const parent = await folderId(uid, token, row);
   const b = "mj" + crypto.randomUUID().replace(/-/g, "");
@@ -131,6 +131,30 @@ async function upload(uid: string, req: Request) {
   if (!r.ok) throw new HttpError(502, `드라이브 업로드 실패 (${r.status}): ${(await r.text()).slice(0, 200)}`);
   const f = await r.json();
   return json({ id: f.id, name: f.name, size: +(f.size || data.length), mime: f.mimeType || mime });
+}
+
+// 큰 첨부: 구글 '이어 올리기(resumable)' 주소를 만들어 돌려줌 → 브라우저가 파일을 구글에 직접 PUT (이 함수를 거치지 않음)
+// 주소 자체가 1회용 업로드 권한이라 토큰은 노출되지 않음. Origin 을 넣어야 브라우저에서 CORS 로 응답을 읽을 수 있음
+const ALLOWED_ORIGINS = [/^https:\/\/daniyalwon-pixel\.github\.io$/i, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i];
+async function uploadSession(uid: string, b: { name?: string; mime?: string; size?: number; origin?: string }) {
+  const name = String(b.name || "file").slice(0, 200) || "file";
+  const mime = String(b.mime || "application/octet-stream").split(";")[0];
+  const size = Math.floor(+(b.size || 0));
+  const origin = String(b.origin || "");
+  if (!(size > 0)) throw new HttpError(400, "빈 파일입니다.");
+  if (size > MAX_BYTES) throw new HttpError(413, "파일이 20MB를 넘습니다.");
+  if (!ALLOWED_ORIGINS.some((re) => re.test(origin))) throw new HttpError(400, "허용되지 않은 주소입니다.");
+  const { token, row } = await accessToken(uid);
+  const parent = await folderId(uid, token, row);
+  const r = await gfetch(token, "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size,mimeType", {
+    method: "POST",
+    headers: { "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": mime, "X-Upload-Content-Length": String(size), Origin: origin },
+    body: JSON.stringify({ name, parents: [parent], mimeType: mime }),
+  });
+  const loc = r.headers.get("location");
+  await r.body?.cancel();
+  if (!r.ok || !loc) throw new HttpError(502, `드라이브 업로드 준비 실패 (${r.status})`);
+  return json({ url: loc });
 }
 
 async function download(uid: string, id: string) {
@@ -227,6 +251,7 @@ Deno.serve(async (req) => {
       case "auth-url": return await authUrl(uid, String(body.return_to || ""));
       case "disconnect": return await disconnect(uid);
       case "get": return await download(uid, String(body.id || ""));
+      case "upload-session": return await uploadSession(uid, body);
       case "trash": return await trash(uid, Array.isArray(body.ids) ? body.ids.map(String) : []);
       default: return json({ error: "알 수 없는 동작입니다." }, 400);
     }
