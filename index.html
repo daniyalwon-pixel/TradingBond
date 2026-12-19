@@ -63,7 +63,10 @@ a.btn{text-decoration:none;display:inline-block;color:var(--ink)}
 .chips button.on{background:var(--accent);border-color:var(--accent);color:var(--paper)}
 .count{padding:4px 16px 8px;font-size:12px;color:var(--ink3);border-bottom:1px solid var(--rule)}
 .list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;min-height:0}
-.month{position:sticky;top:0;z-index:1;background:var(--bg);padding:5px 16px;font-size:12px;font-weight:600;color:var(--ink2);border-bottom:1px solid var(--rule)}
+.month{position:sticky;top:0;z-index:1;background:var(--bg);padding:5px 16px;font-size:12px;font-weight:600;color:var(--ink2);border-bottom:1px solid var(--rule);display:flex;align-items:baseline;gap:8px}
+.month .ms{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.month .ms b,.item .sumv{font-weight:700}
+.up-t{color:var(--up)}.down-t{color:var(--down)}
 .item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:transparent;padding:11px 16px}
 .item:hover{background:var(--focus)}
 .item.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--accent)}
@@ -646,7 +649,7 @@ create policy "own rows" on journal_img for all
       <p>설치 버튼이 안 보이면: 크롬 ⋮ → 전송, 저장, 공유(또는 도구 더보기) → <b>바로가기 만들기</b> → '창으로 열기' 체크 → 만들기. 바탕화면에 아이콘이 생기고 주소창 없는 창으로 열립니다.</p>
     </div>
   </div>
-<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.19-a · Weekly·W_T 목록 색 정리</p></dialog>
+<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.19-b · W_T·Weekly 합산 표시</p></dialog>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -896,17 +899,34 @@ function tradeWeeks(){
     return t.every(x=>h.includes(x));
   });
 }
+// 데이 트레이딩 '최종손익'(dt3) 매매별 값 → 횟수·승률·합산
+const dtVals=days=>days.flatMap(d=>pnlLines(d.dt3).flat().map(pnlValue)).filter(v=>v!==null);
+const sgnCls=v=>v>0?'up-t':v<0?'down-t':'';
+function dtStat(vals){
+  const win=vals.filter(v=>v>0).length,loss=vals.filter(v=>v<0).length,sum=vals.reduce((a,b)=>a+b,0);
+  return{n:vals.length,sum,rate:win+loss?Math.round(win/(win+loss)*100)+'%':'—'};
+}
+// Daily '손익'(pnl) 첫 숫자 = 그날 총손익(백 단위)
+const dayPnl=e=>pnlValue(String(e.pnl||'').split('\n')[0]);
+function weekPnlSum(wk){
+  const s0=weekStart(wk),e0=addDays(s0,6);
+  const vs=entries.filter(e=>kindOf(e.date)==='day'&&e.date>=s0&&e.date<=e0).map(dayPnl).filter(v=>v!==null);
+  return vs.length?vs.reduce((a,b)=>a+b,0):null;
+}
 function renderTradeList(){
   const ul=$('#list'),arr=tradeWeeks();
   $('#count').textContent=`${arr.length}주`;
   if(!arr.length){ul.innerHTML=`<li class="empty">${toks().length||$('#from').value||$('#to').value?'조건에 맞는 주간이 없습니다.':'Daily 문서의 데이·스윙 트레이딩 칸에 기록하면 주간별로 모여 여기에 나타납니다.'}</li>`;return}
   let html='',m='';
+  const byMonth={};
+  for(const {wk,days} of arr){const mm=weekStart(wk).slice(0,7);(byMonth[mm]=byMonth[mm]||[]).push(...dtVals(days))}
   for(const {wk,days} of arr){
     const mm=weekStart(wk).slice(0,7);
-    if(mm!==m){m=mm;html+=`<li class="month">${mm.slice(0,4)}년 ${+mm.slice(5)}월</li>`}
-    const nd=days.filter(d=>['dt1','dt2','dt3','dt4'].some(k=>hasK(d,k))).length,ns=days.filter(d=>['sw1','sw2','sw3','sw4'].some(k=>hasK(d,k))).length;
+    if(mm!==m){m=mm;const st=dtStat(byMonth[mm]);
+      html+=`<li class="month"><span>${mm.slice(0,4)}년 ${+mm.slice(5)}월</span>${st.n?`<span class="ms">데이 ${st.n}회 · 승률 ${st.rate} · <b class="${sgnCls(st.sum)}">${fmtBaek(st.sum)}</b></span>`:''}</li>`}
     const first=days.map(d=>d.dt1||d.sw1||d.exec||'').find(Boolean)||'';
-    const sum=days.length?`${days.length}일 기록 · 데이 ${nd} · 스윙 ${ns}`:'트레이딩 기록 없음';
+    const st=dtStat(dtVals(days));
+    const sum=st.n?`승률 ${st.rate} · <span class="sumv ${sgnCls(st.sum)}">${fmtBaek(st.sum)}</span>`:days.length?'데이 기록 없음':'트레이딩 기록 없음';
     html+=`<li><button class="item trade-item${tradeWeek===wk?' on':''}" data-w="${wk}">
       <div class="r1"><span class="d">${+wk.slice(6)}주차</span><span class="w">${weekRange(wk)}</span><span class="p tsum">${sum}</span></div>
       <div class="t">${first?hl(first.split('\n')[0]):'<span class="muted">—</span>'}</div></button></li>`;
@@ -1015,15 +1035,18 @@ function renderList(){
     ul.innerHTML=`<li class="empty">${msg}</li>`;return;
   }
   let html='',m='';
+  const wkSum={},moSum={};   // Weekly 탭: 그 주 Daily 손익 합산, 월 머리에는 그 달 주간 합산의 합
+  if(section==='week')for(const e of arr){if(!isWeek(e.date))continue;const v=weekPnlSum(e.date);wkSum[e.date]=v;if(v!==null){const mm=sOf(e).slice(0,7);moSum[mm]=(moSum[mm]||0)+v}}
   for(const e of arr){
     const mm=(sOf(e)||'').slice(0,7);
-    if(section!=='blog'&&mm&&mm!==m){m=mm;html+=`<li class="month">${mm.slice(0,4)}년 ${+mm.slice(5)}월</li>`}
+    if(section!=='blog'&&mm&&mm!==m){m=mm;const ms=moSum[mm];
+      html+=`<li class="month"><span>${mm.slice(0,4)}년 ${+mm.slice(5)}월</span>${section==='week'&&ms!=null?`<span class="ms">합산 <b class="${sgnCls(ms)}">${fmtBaek(ms)}</b></span>`:''}</li>`}
     const k=kindOf(e.date);
     const title=(k==='note'||k==='blog')?(e.title||(e.body||'').split('\n')[0]||'(제목 없음)'):(e.p1||(e.c1||e.c2||e.c3||'').split('\n')[0]||'(요약 없음)');
     const sn=snippet(e);
     const badge=section==='fav'?`<span class="kb k-${k}">${KIND_LABEL[k]}</span>`:'';
     html+=`<li><button class="item k-${k}${cur&&cur.date===e.date?' on':''}" data-d="${esc(e.date)}">
-      <div class="r1">${badge}${itemHead(e)}${e.fav?'<span class="fv" title="즐겨찾기">★</span>':''}${cur&&isNew&&cur.date===e.date?'<span class="tag">저장 전</span>':''}<span class="p ${pnlClass(e.pnl)}">${esc((e.pnl||'').split('\n')[0])}</span></div>
+      <div class="r1">${badge}${itemHead(e)}${e.fav?'<span class="fv" title="즐겨찾기">★</span>':''}${cur&&isNew&&cur.date===e.date?'<span class="tag">저장 전</span>':''}${section==='week'&&wkSum[e.date]!=null?`<span class="p"><span class="sumv ${sgnCls(wkSum[e.date])}">${fmtBaek(wkSum[e.date])}</span></span>`:`<span class="p ${pnlClass(e.pnl)}">${esc((e.pnl||'').split('\n')[0])}</span>`}</div>
       <div class="t">${hl(title)}</div>${sn?`<div class="s">${hl(sn)}</div>`:''}</button></li>`;
   }
   ul.innerHTML=html;
