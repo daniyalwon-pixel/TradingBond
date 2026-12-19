@@ -333,9 +333,12 @@ textarea.title-in{font-size:22px;font-weight:700;padding:12px 14px 4px !importan
 }
 
 /* weekly list tint */
-.item.k-week{background:color-mix(in srgb,var(--band2) 32%,var(--paper))}
-.item.k-week:hover{background:color-mix(in srgb,var(--band2) 55%,var(--paper))}
-.item.k-week.on{background:color-mix(in srgb,var(--band2) 80%,var(--paper))}
+/* Weekly 탭 안에서는 항목 색을 Daily와 같게, 구분선(월 머리·항목 사이 선)과 탭 이름 바만 초록 톤 */
+.list:not([data-sec=week]) .item.k-week{background:color-mix(in srgb,var(--band2) 32%,var(--paper))}
+.list:not([data-sec=week]) .item.k-week:hover{background:color-mix(in srgb,var(--band2) 55%,var(--paper))}
+.list:not([data-sec=week]) .item.k-week.on{background:color-mix(in srgb,var(--band2) 80%,var(--paper))}
+.list[data-sec=week] .item.k-week.on{box-shadow:inset 3px 0 0 var(--accent)}
+.list[data-sec=week] .item{border-bottom-color:color-mix(in srgb,var(--band2Ink) 30%,var(--rule))}
 .list[data-sec=week] .month{background:color-mix(in srgb,var(--band2) 55%,var(--paper));color:var(--band2Ink)}
 .list-head[data-sec=week]{background:color-mix(in srgb,var(--band2) 45%,var(--bg))}
 
@@ -402,9 +405,8 @@ textarea.title-in{font-size:22px;font-weight:700;padding:12px 14px 4px !importan
 }
 
 /* Trade: 연보라 톤 */
-.item.trade-item{background:color-mix(in srgb,var(--band3) 32%,var(--paper))}
-.item.trade-item:hover{background:color-mix(in srgb,var(--band3) 55%,var(--paper))}
-.item.trade-item.on{background:color-mix(in srgb,var(--band3) 85%,var(--paper));box-shadow:inset 3px 0 0 var(--band3Ink)}
+/* W_T 목록: 항목 색은 Daily와 같게, 구분선과 탭 이름 바만 연보라 */
+.list.trade-mode .item{border-bottom-color:color-mix(in srgb,var(--band3Ink) 30%,var(--rule))}
 .list.trade-mode .month{background:color-mix(in srgb,var(--band3) 55%,var(--paper));color:var(--band3Ink)}
 .list-head.trade-mode{background:color-mix(in srgb,var(--band3) 45%,var(--bg))}
 .list-head.trade-mode .sec-name{color:var(--band3Ink)}
@@ -644,7 +646,7 @@ create policy "own rows" on journal_img for all
       <p>설치 버튼이 안 보이면: 크롬 ⋮ → 전송, 저장, 공유(또는 도구 더보기) → <b>바로가기 만들기</b> → '창으로 열기' 체크 → 만들기. 바탕화면에 아이콘이 생기고 주소창 없는 창으로 열립니다.</p>
     </div>
   </div>
-<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.17-d · the1 Word 내보내기 · Weekly 날짜 표시</p></dialog>
+<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.19-a · Weekly·W_T 목록 색 정리</p></dialog>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
