@@ -263,6 +263,16 @@ dialog::backdrop{background:rgba(10,20,30,.5)}
 .list-head .btn{margin-left:auto;padding:4px 10px;font-size:12px}
 .list-head .btn[hidden]{display:none}
 .list-head #docxAllBtn:not([hidden])+.btn{margin-left:0}
+#blogSort{margin-left:auto;font:inherit;font-size:12px;padding:3px 4px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink2);max-width:104px}
+#blogSort[hidden]{display:none}
+#blogSort:not([hidden])~.btn{margin-left:0}
+/* the1 끌어서 순서 바꾸기 */
+.item .grip{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-4px 4px -4px -8px;border-radius:5px;color:var(--ink3);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.item .grip:hover{background:var(--focus);color:var(--ink)}
+.item.dragging{position:relative;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.28);background:var(--paper);opacity:.96;cursor:grabbing}
+#list.dragmode li{transition:transform .12s ease}
+#list.dragmode li.drag-src{transition:none}
+body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .btn.docx{display:inline-flex;align-items:center;gap:4px}
 .btn.docx[hidden]{display:none}
 .side>.list{flex:1;min-height:0;overflow-y:auto}
@@ -561,7 +571,7 @@ textarea.title-in{font-size:22px;font-weight:700;padding:12px 14px 4px !importan
     </div>
     </div></div>
     
-    <div class="list-head"><b class="sec-name" id="secName"></b><span class="n" id="count"></span><button class="btn" id="docxAllBtn" hidden title="the1 글 전체를 Word 파일(.docx) 하나로 내보내기">Word</button><button class="btn primary" id="newBtn" disabled>새 일간</button></div>
+    <div class="list-head"><b class="sec-name" id="secName"></b><span class="n" id="count"></span><select id="blogSort" hidden title="the1 글 정렬" aria-label="the1 글 정렬"><option value="custom">직접 정렬</option><option value="date">날짜순</option><option value="updated">최근 수정순</option><option value="created">최근 작성순</option></select><button class="btn" id="docxAllBtn" hidden title="the1 글 전체를 Word 파일(.docx) 하나로 내보내기">Word</button><button class="btn primary" id="newBtn" disabled>새 일간</button></div>
     <ul class="list" id="list"></ul>
     <div class="tabs-dock"><nav class="tabs" id="tabs" role="tablist" aria-label="문서 구분">
       <button type="button" role="tab" data-s="fav" aria-label="즐겨찾기" title="즐겨찾기">★</button>
@@ -649,7 +659,7 @@ create policy "own rows" on journal_img for all
       <p>설치 버튼이 안 보이면: 크롬 ⋮ → 전송, 저장, 공유(또는 도구 더보기) → <b>바로가기 만들기</b> → '창으로 열기' 체크 → 만들기. 바탕화면에 아이콘이 생기고 주소창 없는 창으로 열립니다.</p>
     </div>
   </div>
-<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.19-b · W_T·Weekly 합산 표시</p></dialog>
+<p style="padding:0 22px 16px;margin:0;font-size:11px;color:var(--ink3)">앱 버전 2026.12.20-a · the1 끌어서 순서 변경 · 정렬</p></dialog>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -848,11 +858,20 @@ let section='day',tradeWeek=null;
 try{const s0=localStorage.getItem('mj-section');if(['day','week','fav','note','trade','blog'].includes(s0))section=s0;if(s0==='week'&&localStorage.getItem('mj-wkview')==='trade'){section='trade';localStorage.setItem('mj-section','trade')}localStorage.removeItem('mj-wkview')}catch{}
 const inSection=e=>section==='fav'?!!e.fav:kindOf(e.date)===section;
 const byDate=(a,b)=>{const x=sOf(a),y=sOf(b);return x<y?1:x>y?-1:(b.createdAt||0)-(a.createdAt||0)};
+// the1 정렬: custom(끌어서 정한 순서 ord, 없으면 맨 위·최근 작성순) / date / updated / created
+let blogSort=(()=>{try{return localStorage.getItem('mj-blogSort')||'custom'}catch{return'custom'}})();
+const ordKey=e=>typeof e.ord==='number'?e.ord:-1e15-(e.createdAt||0);
+const BLOG_SORT={
+  custom:(a,b)=>ordKey(a)-ordKey(b),
+  date:byDate,
+  updated:(a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0),
+  created:(a,b)=>(b.createdAt||0)-(a.createdAt||0),
+};
 function filtered(){
   const t=toks(),f=$('#from').value,to=$('#to').value;
   let arr=entries.filter(inSection);
   if(cur&&isNew&&inSection(cur)&&!arr.some(e=>e.date===cur.date))arr.push(cur);
-  arr.sort(byDate);
+  arr.sort(section==='blog'?(BLOG_SORT[blogSort]||byDate):byDate);
   return arr.filter(e=>(!f||eOf(e)>=f)&&(!to||sOf(e)<=to)&&t.every(x=>hay(e).includes(x)));
 }
 function snippet(e){
@@ -871,6 +890,7 @@ function renderTabs(){
   $('#secName').textContent={fav:'★ 즐겨찾기',trade:'Weekly Trade',week:'Weekly',day:'Daily',note:'FICC',blog:'the1'}[section];
   const nb=$('#newBtn');nb.hidden=section==='fav'||tradeMode();nb.textContent=NEW_LABEL[section]||'';
   $('#docxAllBtn').hidden=section!=='blog'||!entries.some(e=>isBlog(e.date));
+  const bs=$('#blogSort');bs.hidden=section!=='blog';bs.value=blogSort;
 }
 function itemHead(e){
   const k=kindOf(e.date);
@@ -1035,6 +1055,8 @@ function renderList(){
     ul.innerHTML=`<li class="empty">${msg}</li>`;return;
   }
   let html='',m='';
+  const canDrag=section==='blog'&&blogSort==='custom'&&!toks().length&&!$('#from').value&&!$('#to').value;
+  ul.classList.toggle('dragmode',canDrag);
   const wkSum={},moSum={};   // Weekly 탭: 그 주 Daily 손익 합산, 월 머리에는 그 달 주간 합산의 합
   if(section==='week')for(const e of arr){if(!isWeek(e.date))continue;const v=weekPnlSum(e.date);wkSum[e.date]=v;if(v!==null){const mm=sOf(e).slice(0,7);moSum[mm]=(moSum[mm]||0)+v}}
   for(const e of arr){
@@ -1046,10 +1068,79 @@ function renderList(){
     const sn=snippet(e);
     const badge=section==='fav'?`<span class="kb k-${k}">${KIND_LABEL[k]}</span>`:'';
     html+=`<li><button class="item k-${k}${cur&&cur.date===e.date?' on':''}" data-d="${esc(e.date)}">
-      <div class="r1">${badge}${itemHead(e)}${e.fav?'<span class="fv" title="즐겨찾기">★</span>':''}${cur&&isNew&&cur.date===e.date?'<span class="tag">저장 전</span>':''}${section==='week'&&wkSum[e.date]!=null?`<span class="p"><span class="sumv ${sgnCls(wkSum[e.date])}">${fmtBaek(wkSum[e.date])}</span></span>`:`<span class="p ${pnlClass(e.pnl)}">${esc((e.pnl||'').split('\n')[0])}</span>`}</div>
+      <div class="r1">${canDrag?'<span class="grip" title="끌어서 순서 바꾸기" aria-hidden="true"><svg viewBox="0 0 12 16" width="10" height="14"><g fill="currentColor"><circle cx="3" cy="3" r="1.4"/><circle cx="9" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="9" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="9" cy="13" r="1.4"/></g></svg></span>':''}${badge}${itemHead(e)}${e.fav?'<span class="fv" title="즐겨찾기">★</span>':''}${cur&&isNew&&cur.date===e.date?'<span class="tag">저장 전</span>':''}${section==='week'&&wkSum[e.date]!=null?`<span class="p"><span class="sumv ${sgnCls(wkSum[e.date])}">${fmtBaek(wkSum[e.date])}</span></span>`:`<span class="p ${pnlClass(e.pnl)}">${esc((e.pnl||'').split('\n')[0])}</span>`}</div>
       <div class="t">${hl(title)}</div>${sn?`<div class="s">${hl(sn)}</div>`:''}</button></li>`;
   }
   ul.innerHTML=html;
+}
+$('#blogSort').onchange=e=>{blogSort=e.target.value;try{localStorage.setItem('mj-blogSort',blogSort)}catch{}renderList()};
+/* the1 끌어서 순서 바꾸기 (마우스·터치 공통, 손잡이 ⠿ 에서만 시작) */
+let dragJustEnded=0;
+$('#list').addEventListener('pointerdown',ev=>{
+  const g=ev.target.closest('.grip');if(!g||ev.button>0)return;
+  const btn=g.closest('.item'),li=btn&&btn.parentElement,ul=$('#list');if(!li)return;
+  ev.preventDefault();ev.stopPropagation();
+  const items=[...ul.querySelectorAll(':scope>li')].filter(x=>x.querySelector('.item[data-d]'));
+  const from=items.indexOf(li);if(from<0)return;
+  const rects=items.map(x=>x.getBoundingClientRect()),h=rects[from].height;
+  const sc=ul.closest('.list-scroll')||ul.parentElement;let scroll0=ul.scrollTop,scrollEl=ul.scrollHeight>ul.clientHeight?ul:sc;
+  scroll0=scrollEl.scrollTop;
+  const y0=ev.clientY;let to=from,raf=0,lastY=y0,auto=0,moved=false;
+  try{g.setPointerCapture(ev.pointerId)}catch{}
+  li.classList.add('drag-src');btn.classList.add('dragging');document.body.classList.add('reordering');
+  const place=()=>{
+    const dy=lastY-y0+(scrollEl.scrollTop-scroll0);
+    li.style.transform=`translateY(${dy}px)`;
+    const mid=rects[from].top+rects[from].height/2+dy;
+    let t=from;
+    for(let i=0;i<items.length;i++){const c=rects[i].top+rects[i].height/2;if(i<from&&mid<c){t=i;break}if(i>from&&mid>c)t=i}
+    to=t;
+    items.forEach((x,i)=>{if(i===from)return;x.style.transform=from<to&&i>from&&i<=to?`translateY(${-h}px)`:from>to&&i>=to&&i<from?`translateY(${h}px)`:''});
+  };
+  const tick=()=>{   // 목록 위아래 끝 근처에서 자동 스크롤
+    const r=scrollEl.getBoundingClientRect(),edge=48;
+    const v=lastY<r.top+edge?-Math.ceil((r.top+edge-lastY)/6):lastY>r.bottom-edge?Math.ceil((lastY-(r.bottom-edge))/6):0;
+    if(v){scrollEl.scrollTop+=v;place()}
+    auto=requestAnimationFrame(tick);
+  };
+  auto=requestAnimationFrame(tick);
+  const move=e=>{if(e.pointerId!==ev.pointerId)return;lastY=e.clientY;if(Math.abs(lastY-y0)>3)moved=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(place)};
+  const end=async e=>{
+    if(e.pointerId!==ev.pointerId)return;
+    g.removeEventListener('pointermove',move);g.removeEventListener('pointerup',end);g.removeEventListener('pointercancel',end);
+    cancelAnimationFrame(raf);cancelAnimationFrame(auto);
+    items.forEach(x=>x.style.transform='');li.classList.remove('drag-src');btn.classList.remove('dragging');document.body.classList.remove('reordering');
+    dragJustEnded=Date.now();
+    if(!moved||to===from||e.type==='pointercancel')return;
+    const order=items.map(x=>x.querySelector('.item').dataset.d);
+    order.splice(to,0,order.splice(from,1)[0]);
+    await reorderBlog(order,order[to]);
+  };
+  g.addEventListener('pointermove',move);g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+});
+$('#list').addEventListener('click',e=>{if(e.target.closest('.grip')||Date.now()-dragJustEnded<300){e.preventDefault();e.stopPropagation()}},true);
+// 순서 저장: 옮긴 글 하나만 앞뒤 사이 값으로. 앞뒤에 순서값이 없거나 간격이 너무 좁으면 전체에 다시 번호(1024 간격)
+// 순서만 바뀌는 저장이라 updatedAt(최근 수정순)은 건드리지 않음
+async function reorderBlog(order,movedKey){
+  await settle();
+  const byKey=new Map(entries.map(e=>[e.date,e]));
+  const all=entries.filter(e=>isBlog(e.date)).sort(BLOG_SORT.custom);
+  // 보이는 목록(order) 순서를 전체 목록에 반영
+  const vis=new Set(order),rest=all.filter(e=>!vis.has(e.date));
+  const full=[...order.map(k=>byKey.get(k)).filter(Boolean),...rest];
+  const i=full.findIndex(e=>e.date===movedKey);
+  const prev=full[i-1],next=full[i+1],pk=prev&&prev.ord,nk=next&&next.ord;
+  const changed=[];
+  const ok=(prev?typeof pk==='number':true)&&(next?typeof nk==='number':true)&&(!prev||!next||nk-pk>1e-6);
+  if(ok){full[i].ord=!prev?nk-1024:!next?pk+1024:(pk+nk)/2;changed.push(full[i])}
+  else full.forEach((e,j)=>{const v=j*1024;if(e.ord!==v){e.ord=v;changed.push(e)}});
+  if(cur&&isBlog(cur.date)){const c=changed.find(e=>e.date===cur.date);if(c)cur.ord=c.ord}
+  renderList();
+  setStatus('순서 저장 중…');
+  try{
+    for(const e of changed)await store.put(JSON.parse(JSON.stringify(cur&&cur.date===e.date?{...cur,ord:e.ord}:e)));
+    setStatus('순서 저장됨');
+  }catch(err){setStatus('순서 저장 실패: '+(err&&err.message||'오류'),true)}
 }
 $('#list').addEventListener('click',e=>{const b=e.target.closest('.item');if(!b)return;if(b.dataset.w)openTrade(b.dataset.w);else openEntry(b.dataset.d)});
 $('#tabs').addEventListener('click',e=>{
